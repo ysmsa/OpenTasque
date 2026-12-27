@@ -8,6 +8,7 @@ import "./styles/pages.css";
 import "./styles/tasks.css";
 import "./styles/phase3.css";
 import "./styles/schedule.css";
+import "./styles/learn.css";
 import { App } from "./App";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

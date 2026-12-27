@@ -1,11 +1,11 @@
-# Tasque
+# OpenTasque
 
 **Local-first, offline-first, open-source personal management and productivity center.**
 
 Built with **Tauri 2 (Rust)**, **React 19**, **TypeScript**, **Vite 8**, and **SQLite** (`rusqlite`).
 All data is stored exclusively in a local SQLite database on your device.
 
-> **Status:** Phase 1 (Foundation), Phase 2 (Tasks, Calendar, Tray & Reminders), and Phase 3 (Markdown Notes with FTS5/Backlinks & Habits) are implemented.
+> **Status:** Phases 1–4 are implemented (Tasks, Calendar, Working Schedule, Notes with FTS5/Backlinks, Habits, FSRS Learning, and Unified Desktop Notifications).
 
 ---
 
@@ -37,7 +37,8 @@ All data is stored exclusively in a local SQLite database on your device.
 | **Calendar** (Month / Week / Day views, drag-drop rescheduling, filters) | ✅ |
 | **Notes** (Markdown editor + live preview, folders, daily notes, templates, FTS5 search, `[[wiki-links]]` backlinks, task links) | ✅ |
 | **Habits** (Daily/weekly habits, streak tracking, 28-day activity grid) | ✅ |
-| Learn (FSRS spaced repetition) | ⏳ Phase 4 |
+| **Working Schedule** (Weekly timetable with topics, time blocks & Task/Note links) | ✅ |
+| **Learn (FSRS)** (Spaced repetition flashcards, retention targets, Note-to-Card import) | ✅ |
 | Visual Automation Engine | ⏳ Phase 5 |
 | Daily Info Widgets | ⏳ Phase 6 |
 | Custom Theme Editor & Multi-Dashboard | ⏳ Phase 7 |
@@ -100,7 +101,7 @@ src-tauri/                  Rust / Tauri 2 backend
 Database file location on Windows:
 
 ```text
-%APPDATA%\com.tasque.app\tasque.db
+%APPDATA%\com.opentasque.app\opentasque.db
 ```
 
 ---

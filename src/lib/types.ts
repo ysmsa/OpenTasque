@@ -9,6 +9,9 @@ export interface AppSettings {
   sidebarCollapsed: boolean;
   minimizeToTray: boolean;
   hiddenModules: string[];
+  notificationsEnabled: boolean;
+  scheduleNotificationsEnabled: boolean;
+  habitNotificationsEnabled: boolean;
 }
 
 /** Mirrors `AppInfo` in `src-tauri/src/commands/app.rs`. */
@@ -26,6 +29,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarCollapsed: false,
   minimizeToTray: true,
   hiddenModules: [],
+  notificationsEnabled: true,
+  scheduleNotificationsEnabled: true,
+  habitNotificationsEnabled: true,
 };
 
 /*──────────────────────────── Phase 2: Task Management ────────────────────────*/
@@ -250,6 +256,7 @@ export interface Habit {
   targetPerPeriod: number;
   unit: string;
   archived: boolean;
+  reminderTime: string | null;
   createdAt: string;
 }
 
@@ -282,5 +289,55 @@ export interface ScheduleBlock {
   blockType: ScheduleBlockType;
   color: string;
   location: string;
+  notifyBeforeMinutes: number;
   createdAt: string;
+}
+
+/*──────────────────────────── Phase 4: FSRS Learning ────────────────────────*/
+
+export type CardType = "qa" | "vocab" | "image" | "note_auto";
+export type CardState = "new" | "learning" | "review" | "relearning";
+
+export interface Deck {
+  id: string;
+  name: string;
+  description: string;
+  targetRetention: number;
+  createdAt: string;
+  totalCards: number;
+  dueCards: number;
+}
+
+export interface Flashcard {
+  id: string;
+  deckId: string;
+  cardType: CardType;
+  front: string;
+  back: string;
+  imagePath: string;
+  sourceNoteId: string | null;
+  stability: number;
+  difficulty: number;
+  elapsedDays: number;
+  scheduledDays: number;
+  reps: number;
+  lapses: number;
+  state: CardState;
+  dueAt: string;
+  lastReviewAt: string | null;
+  createdAt: string;
+}
+
+export interface LearnStats {
+  totalCards: number;
+  dueToday: number;
+  reviewedToday: number;
+  successRate: number;
+}
+
+export interface IntervalPreview {
+  againDays: number;
+  hardDays: number;
+  goodDays: number;
+  easyDays: number;
 }

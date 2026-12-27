@@ -19,6 +19,7 @@ pub struct CreateScheduleBlockInput {
     pub block_type: Option<String>,
     pub color: Option<String>,
     pub location: Option<String>,
+    pub notify_before_minutes: Option<i32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -33,6 +34,7 @@ pub struct UpdateScheduleBlockInput {
     pub block_type: String,
     pub color: String,
     pub location: String,
+    pub notify_before_minutes: i32,
 }
 
 fn parse_block_type(raw: &str) -> ScheduleBlockType {
@@ -61,6 +63,8 @@ pub fn create_schedule_block_command(
         block_type: parse_block_type(input.block_type.as_deref().unwrap_or("study")),
         color: input.color.unwrap_or_else(|| "#4f46e5".to_string()),
         location: input.location.unwrap_or_default(),
+        notify_before_minutes: input.notify_before_minutes.unwrap_or(5),
+        last_notified_date: None,
         created_at: chrono::Utc::now().to_rfc3339(),
     };
     insert_schedule_block(&conn, &block).map_err(|e| e.to_string())
@@ -82,6 +86,8 @@ pub fn update_schedule_block_command(
         block_type: parse_block_type(&input.block_type),
         color: input.color,
         location: input.location,
+        notify_before_minutes: input.notify_before_minutes,
+        last_notified_date: None,
         created_at: String::new(),
     };
     update_schedule_block(&conn, &block).map_err(|e| e.to_string())

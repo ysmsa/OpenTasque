@@ -24,6 +24,8 @@ pub struct Habit {
     pub target_per_period: i32,
     pub unit: String,
     pub archived: bool,
+    pub reminder_time: Option<String>,
+    pub last_notified_date: Option<String>,
     pub created_at: String,
 }
 
@@ -64,8 +66,8 @@ fn freq_from_key(raw: &str) -> HabitFrequency {
 
 pub fn insert_habit(conn: &Connection, habit: &Habit) -> rusqlite::Result<Habit> {
     conn.execute(
-        "INSERT INTO habits (id, name, description, color, frequency, target_per_period, unit, archived, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        "INSERT INTO habits (id, name, description, color, frequency, target_per_period, unit, archived, reminder_time, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         (
             &habit.id,
             &habit.name,
@@ -75,6 +77,7 @@ pub fn insert_habit(conn: &Connection, habit: &Habit) -> rusqlite::Result<Habit>
             habit.target_per_period.max(1),
             &habit.unit,
             habit.archived as i32,
+            &habit.reminder_time,
             &habit.created_at,
         ),
     )?;
@@ -84,7 +87,7 @@ pub fn insert_habit(conn: &Connection, habit: &Habit) -> rusqlite::Result<Habit>
 pub fn update_habit(conn: &Connection, habit: &Habit) -> rusqlite::Result<Habit> {
     conn.execute(
         "UPDATE habits SET name = ?2, description = ?3, color = ?4, frequency = ?5,
-             target_per_period = ?6, unit = ?7, archived = ?8
+             target_per_period = ?6, unit = ?7, archived = ?8, reminder_time = ?9
          WHERE id = ?1",
         (
             &habit.id,
@@ -95,9 +98,17 @@ pub fn update_habit(conn: &Connection, habit: &Habit) -> rusqlite::Result<Habit>
             habit.target_per_period.max(1),
             &habit.unit,
             habit.archived as i32,
+            &habit.reminder_time,
         ),
     )?;
     Ok(habit.clone())
+}
+
+pub fn mark_habit_notified(conn: &Connection, id: &str, date_iso: &str) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE habits SET last_notified_date = ?2 WHERE id = ?1",
+        [id, date_iso],
+    )
 }
 
 pub fn delete_habit(conn: &Connection, id: &str) -> rusqlite::Result<usize> {
@@ -106,10 +117,10 @@ pub fn delete_habit(conn: &Connection, id: &str) -> rusqlite::Result<usize> {
 
 pub fn list_habits(conn: &Connection, include_archived: bool) -> rusqlite::Result<Vec<Habit>> {
     let sql = if include_archived {
-        "SELECT id, name, description, color, frequency, target_per_period, unit, archived, created_at
+        "SELECT id, name, description, color, frequency, target_per_period, unit, archived, reminder_time, last_notified_date, created_at
          FROM habits ORDER BY created_at ASC"
     } else {
-        "SELECT id, name, description, color, frequency, target_per_period, unit, archived, created_at
+        "SELECT id, name, description, color, frequency, target_per_period, unit, archived, reminder_time, last_notified_date, created_at
          FROM habits WHERE archived = 0 ORDER BY created_at ASC"
     };
     let mut stmt = conn.prepare(sql)?;
@@ -123,7 +134,9 @@ pub fn list_habits(conn: &Connection, include_archived: bool) -> rusqlite::Resul
             target_per_period: row.get(5)?,
             unit: row.get(6)?,
             archived: row.get::<_, i32>(7)? != 0,
-            created_at: row.get(8)?,
+            reminder_time: row.get(8)?,
+            last_notified_date: row.get(9)?,
+            created_at: row.get(10)?,
         })
     })?;
     let mut out = Vec::new();

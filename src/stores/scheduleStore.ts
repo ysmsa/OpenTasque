@@ -19,6 +19,7 @@ interface ScheduleState {
     blockType?: string;
     color?: string;
     location?: string;
+    notifyBeforeMinutes?: number;
   }) => Promise<void>;
   updateBlock: (input: Omit<ScheduleBlock, "createdAt">) => Promise<void>;
   deleteBlock: (id: string) => Promise<void>;

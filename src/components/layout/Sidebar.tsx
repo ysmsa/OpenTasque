@@ -49,7 +49,7 @@ export function Sidebar() {
     <aside className={`sidebar${collapsed ? " sidebar--collapsed" : ""}`}>
       <div className="sidebar__brand">
         <span className="brand-mark" aria-hidden="true">
-          TQ
+          OT
         </span>
         {!collapsed ? (
           <span className="brand-text">

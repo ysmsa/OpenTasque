@@ -25,6 +25,7 @@ interface HabitState {
     frequency?: string;
     targetPerPeriod?: number;
     unit?: string;
+    reminderTime?: string | null;
   }) => Promise<void>;
   updateHabit: (habit: Habit) => Promise<void>;
   deleteHabit: (id: string) => Promise<void>;

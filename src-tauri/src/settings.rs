@@ -32,6 +32,9 @@ pub struct AppSettings {
     pub sidebar_collapsed: bool,
     pub minimize_to_tray: bool,
     pub hidden_modules: Vec<String>,
+    pub notifications_enabled: bool,
+    pub schedule_notifications_enabled: bool,
+    pub habit_notifications_enabled: bool,
 }
 
 impl Default for AppSettings {
@@ -42,6 +45,9 @@ impl Default for AppSettings {
             sidebar_collapsed: false,
             minimize_to_tray: true,
             hidden_modules: Vec::new(),
+            notifications_enabled: true,
+            schedule_notifications_enabled: true,
+            habit_notifications_enabled: true,
         }
     }
 }
@@ -103,6 +109,18 @@ pub fn load(conn: &Connection) -> AppSettings {
         }
     }
 
+    if let Some(raw) = get_raw(conn, "notifications_enabled") {
+        settings.notifications_enabled = matches!(raw.as_str(), "true" | "1");
+    }
+
+    if let Some(raw) = get_raw(conn, "schedule_notifications_enabled") {
+        settings.schedule_notifications_enabled = matches!(raw.as_str(), "true" | "1");
+    }
+
+    if let Some(raw) = get_raw(conn, "habit_notifications_enabled") {
+        settings.habit_notifications_enabled = matches!(raw.as_str(), "true" | "1");
+    }
+
     settings
 }
 
@@ -111,12 +129,21 @@ pub fn save(conn: &mut Connection, settings: &AppSettings) -> rusqlite::Result<(
     let tx = conn.transaction()?;
 
     let hidden_json = serde_json::to_string(&settings.hidden_modules).unwrap_or_else(|_| "[]".to_string());
-    let entries: [(&str, String); 5] = [
+    let entries: [(&str, String); 8] = [
         ("theme", theme_key(settings.theme).to_string()),
         ("language", language_key(settings.language).to_string()),
         ("sidebar_collapsed", settings.sidebar_collapsed.to_string()),
         ("minimize_to_tray", settings.minimize_to_tray.to_string()),
         ("hidden_modules", hidden_json),
+        ("notifications_enabled", settings.notifications_enabled.to_string()),
+        (
+            "schedule_notifications_enabled",
+            settings.schedule_notifications_enabled.to_string(),
+        ),
+        (
+            "habit_notifications_enabled",
+            settings.habit_notifications_enabled.to_string(),
+        ),
     ];
 
     for (key, value) in entries {
@@ -145,6 +172,7 @@ mod tests {
         assert!(!loaded.sidebar_collapsed);
         assert!(loaded.minimize_to_tray);
         assert!(loaded.hidden_modules.is_empty());
+        assert!(loaded.notifications_enabled);
     }
 
     #[test]
@@ -156,6 +184,9 @@ mod tests {
             sidebar_collapsed: true,
             minimize_to_tray: false,
             hidden_modules: vec!["automation".to_string(), "learn".to_string()],
+            notifications_enabled: false,
+            schedule_notifications_enabled: true,
+            habit_notifications_enabled: false,
         };
         save(&mut conn, &wanted).unwrap();
         assert_eq!(load(&conn), wanted);
@@ -171,6 +202,9 @@ mod tests {
             sidebar_collapsed: true,
             minimize_to_tray: false,
             hidden_modules: vec!["habits".to_string()],
+            notifications_enabled: true,
+            schedule_notifications_enabled: false,
+            habit_notifications_enabled: true,
         };
         save(&mut conn, &wanted).unwrap();
 
@@ -178,7 +212,7 @@ mod tests {
         let row_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM settings", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(row_count, 5);
+        assert_eq!(row_count, 8);
     }
 
     #[test]

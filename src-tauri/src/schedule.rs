@@ -29,6 +29,8 @@ pub struct ScheduleBlock {
     pub block_type: ScheduleBlockType,
     pub color: String,
     pub location: String,
+    pub notify_before_minutes: i32,
+    pub last_notified_date: Option<String>,
     pub created_at: String,
 }
 
@@ -57,8 +59,8 @@ pub fn insert_schedule_block(
     block: &ScheduleBlock,
 ) -> rusqlite::Result<ScheduleBlock> {
     conn.execute(
-        "INSERT INTO schedule_blocks (id, day_of_week, start_time, end_time, title, topic, block_type, color, location, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO schedule_blocks (id, day_of_week, start_time, end_time, title, topic, block_type, color, location, notify_before_minutes, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         (
             &block.id,
             block.day_of_week.clamp(1, 7),
@@ -69,6 +71,7 @@ pub fn insert_schedule_block(
             block_type_key(block.block_type),
             &block.color,
             &block.location,
+            block.notify_before_minutes,
             &block.created_at,
         ),
     )?;
@@ -82,7 +85,7 @@ pub fn update_schedule_block(
     conn.execute(
         "UPDATE schedule_blocks
          SET day_of_week = ?2, start_time = ?3, end_time = ?4, title = ?5,
-             topic = ?6, block_type = ?7, color = ?8, location = ?9
+             topic = ?6, block_type = ?7, color = ?8, location = ?9, notify_before_minutes = ?10
          WHERE id = ?1",
         (
             &block.id,
@@ -94,6 +97,7 @@ pub fn update_schedule_block(
             block_type_key(block.block_type),
             &block.color,
             &block.location,
+            block.notify_before_minutes,
         ),
     )?;
     Ok(block.clone())
@@ -105,7 +109,7 @@ pub fn delete_schedule_block(conn: &Connection, id: &str) -> rusqlite::Result<us
 
 pub fn list_schedule_blocks(conn: &Connection) -> rusqlite::Result<Vec<ScheduleBlock>> {
     let mut stmt = conn.prepare(
-        "SELECT id, day_of_week, start_time, end_time, title, topic, block_type, color, location, created_at
+        "SELECT id, day_of_week, start_time, end_time, title, topic, block_type, color, location, notify_before_minutes, last_notified_date, created_at
          FROM schedule_blocks
          ORDER BY day_of_week ASC, start_time ASC",
     )?;
@@ -120,7 +124,9 @@ pub fn list_schedule_blocks(conn: &Connection) -> rusqlite::Result<Vec<ScheduleB
             block_type: block_type_from_key(&row.get::<_, String>(6)?),
             color: row.get(7)?,
             location: row.get(8)?,
-            created_at: row.get(9)?,
+            notify_before_minutes: row.get(9)?,
+            last_notified_date: row.get(10)?,
+            created_at: row.get(11)?,
         })
     })?;
     let mut out = Vec::new();
@@ -128,6 +134,17 @@ pub fn list_schedule_blocks(conn: &Connection) -> rusqlite::Result<Vec<ScheduleB
         out.push(r?);
     }
     Ok(out)
+}
+
+pub fn mark_schedule_block_notified(
+    conn: &Connection,
+    id: &str,
+    date_iso: &str,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE schedule_blocks SET last_notified_date = ?2 WHERE id = ?1",
+        [id, date_iso],
+    )
 }
 
 #[cfg(test)]
@@ -149,6 +166,7 @@ mod tests {
             color: "#4f46e5".into(),
             location: "Çalışma Odası".into(),
             created_at: "2026-12-26T00:00:00Z".into(),
+            ..Default::default()
         };
         insert_schedule_block(&conn, &block).unwrap();
         let list = list_schedule_blocks(&conn).unwrap();

@@ -7,8 +7,8 @@
 
 use rusqlite::Connection;
 
-/// Highest schema version understood by this build of Tasque.
-pub const SCHEMA_VERSION: u32 = 5;
+/// Highest schema version understood by this build of OpenTasque.
+pub const SCHEMA_VERSION: u32 = 6;
 
 /// Migration 1 — the Phase 1 foundation.
 ///
@@ -221,6 +221,56 @@ CREATE TABLE IF NOT EXISTS schedule_blocks (
 CREATE INDEX IF NOT EXISTS idx_schedule_day_time ON schedule_blocks(day_of_week, start_time);
 "#;
 
+/// Migration 6 — Phase 4: FSRS Learning (decks, flashcards, review_logs) +
+/// Schedule & Habit notification triggers.
+const MIGRATION_6: &str = r#"
+CREATE TABLE IF NOT EXISTS decks (
+    id               TEXT PRIMARY KEY NOT NULL,
+    name             TEXT NOT NULL,
+    description      TEXT NOT NULL DEFAULT '',
+    target_retention REAL NOT NULL DEFAULT 0.90,
+    created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS flashcards (
+    id             TEXT PRIMARY KEY NOT NULL,
+    deck_id        TEXT NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+    card_type      TEXT NOT NULL DEFAULT 'qa',
+    front          TEXT NOT NULL,
+    back           TEXT NOT NULL,
+    image_path     TEXT NOT NULL DEFAULT '',
+    source_note_id TEXT REFERENCES notes(id) ON DELETE SET NULL,
+    stability      REAL NOT NULL DEFAULT 0.0,
+    difficulty     REAL NOT NULL DEFAULT 0.0,
+    elapsed_days   INTEGER NOT NULL DEFAULT 0,
+    scheduled_days INTEGER NOT NULL DEFAULT 0,
+    reps           INTEGER NOT NULL DEFAULT 0,
+    lapses         INTEGER NOT NULL DEFAULT 0,
+    state          TEXT NOT NULL DEFAULT 'new',
+    due_at         TEXT NOT NULL DEFAULT (datetime('now')),
+    last_review_at TEXT,
+    created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS review_logs (
+    id             TEXT PRIMARY KEY NOT NULL,
+    card_id        TEXT NOT NULL REFERENCES flashcards(id) ON DELETE CASCADE,
+    rating         INTEGER NOT NULL,
+    reviewed_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    elapsed_days   INTEGER NOT NULL DEFAULT 0,
+    scheduled_days INTEGER NOT NULL DEFAULT 0
+);
+
+ALTER TABLE schedule_blocks ADD COLUMN notify_before_minutes INTEGER NOT NULL DEFAULT 5;
+ALTER TABLE schedule_blocks ADD COLUMN last_notified_date TEXT;
+
+ALTER TABLE habits ADD COLUMN reminder_time TEXT;
+ALTER TABLE habits ADD COLUMN last_notified_date TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_flashcards_deck_due ON flashcards(deck_id, due_at);
+CREATE INDEX IF NOT EXISTS idx_review_logs_reviewed_at ON review_logs(reviewed_at DESC);
+"#;
+
 /// Ordered `(target_version, sql)` pairs. Append entries for new phases and
 /// never edit a migration that has already shipped.
 fn migrations() -> &'static [(u32, &'static str)] {
@@ -230,6 +280,7 @@ fn migrations() -> &'static [(u32, &'static str)] {
         (3, MIGRATION_3),
         (4, MIGRATION_4),
         (5, MIGRATION_5),
+        (6, MIGRATION_6),
     ]
 }
 
@@ -242,7 +293,7 @@ pub fn current_version(conn: &Connection) -> Result<u32, String> {
 
 /// Applies every pending migration in order and returns the resulting version.
 ///
-/// Refuses to touch a database written by a newer Tasque build so an older
+/// Refuses to touch a database written by a newer OpenTasque build so an older
 /// binary can never corrupt newer data.
 pub fn run(conn: &mut Connection) -> Result<u32, String> {
     let mut version = current_version(conn)?;

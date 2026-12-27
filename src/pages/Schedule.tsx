@@ -37,6 +37,7 @@ export function Schedule() {
   const [blockType, setBlockType] = useState<ScheduleBlockType>("study");
   const [color, setColor] = useState(COLORS[0]);
   const [location, setLocation] = useState("");
+  const [notifyBefore, setNotifyBefore] = useState("5");
 
   useEffect(() => {
     void loadAll();
@@ -76,6 +77,7 @@ export function Schedule() {
     setBlockType("study");
     setColor(COLORS[0]);
     setLocation("");
+    setNotifyBefore("5");
     setModalOpen(true);
   };
 
@@ -89,6 +91,7 @@ export function Schedule() {
     setBlockType(block.blockType);
     setColor(block.color);
     setLocation(block.location);
+    setNotifyBefore(String(block.notifyBeforeMinutes ?? 5));
     setQuickCreated(false);
     setModalOpen(true);
   };
@@ -138,6 +141,7 @@ export function Schedule() {
         blockType,
         color,
         location: location.trim(),
+        notifyBeforeMinutes: Number.parseInt(notifyBefore, 10),
       });
     } else {
       await createBlock({
@@ -149,6 +153,7 @@ export function Schedule() {
         blockType,
         color,
         location: location.trim(),
+        notifyBeforeMinutes: Number.parseInt(notifyBefore, 10),
       });
     }
     setModalOpen(false);
@@ -380,6 +385,20 @@ export function Schedule() {
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder={t("schedule.locationPlaceholder")}
                 />
+              </label>
+
+              <label className="field">
+                <span>{t("schedule.notifyLabel")}</span>
+                <select
+                  className="select"
+                  value={notifyBefore}
+                  onChange={(e) => setNotifyBefore(e.target.value)}
+                >
+                  <option value="-1">{t("schedule.notifyOff")}</option>
+                  <option value="0">{t("schedule.notifyAtStart")}</option>
+                  <option value="5">{t("schedule.notify5m")}</option>
+                  <option value="15">{t("schedule.notify15m")}</option>
+                </select>
               </label>
 
               <div className="field">

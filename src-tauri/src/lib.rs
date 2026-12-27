@@ -1,4 +1,4 @@
-//! Tasque — local-first personal management and productivity center.
+//! OpenTasque — local-first personal management and productivity center.
 //!
 //! Tauri entry point: installs plugins, opens the SQLite database inside the
 //! per-user app data directory and registers the command handlers exposed to
@@ -6,7 +6,9 @@
 
 mod commands;
 mod db;
+mod fsrs;
 mod habits;
+mod learn;
 mod notes;
 mod recurrence;
 mod reminders;
@@ -42,7 +44,7 @@ pub fn run() {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
 
-            let db_path = data_dir.join("tasque.db");
+            let db_path = data_dir.join("opentasque.db");
             let conn = db::open(&db_path)
                 .map_err(|message| -> Box<dyn std::error::Error> { message.into() })?;
 
@@ -51,14 +53,14 @@ pub fn run() {
                 db_path,
             });
 
-            let show_item = MenuItem::with_id(app, "show", "Tasque", true, None::<&str>)?;
+            let show_item = MenuItem::with_id(app, "show", "OpenTasque", true, None::<&str>)?;
             let new_task_item = MenuItem::with_id(app, "new_task", "New Task", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let tray_menu = Menu::with_items(app, &[&show_item, &new_task_item, &quit_item])?;
 
             let mut tray_builder = TrayIconBuilder::with_id("main-tray")
                 .menu(&tray_menu)
-                .tooltip("Tasque")
+                .tooltip("OpenTasque")
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => show_main_window(app),
@@ -106,6 +108,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::get_app_info,
+            commands::app::send_test_notification,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::tasks::create_task,
@@ -161,6 +164,18 @@ pub fn run() {
             commands::schedule::update_schedule_block_command,
             commands::schedule::delete_schedule_block_command,
             commands::schedule::list_schedule_blocks_command,
+            commands::learn::create_deck_command,
+            commands::learn::update_deck_command,
+            commands::learn::delete_deck_command,
+            commands::learn::list_decks_command,
+            commands::learn::create_flashcard_command,
+            commands::learn::list_flashcards_command,
+            commands::learn::list_due_flashcards_command,
+            commands::learn::delete_flashcard_command,
+            commands::learn::preview_card_intervals_command,
+            commands::learn::review_flashcard_command,
+            commands::learn::generate_cards_from_note_command,
+            commands::learn::get_learn_stats_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

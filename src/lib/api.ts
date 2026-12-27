@@ -9,9 +9,13 @@ import type {
   CreateSubtaskInput,
   CreateTagInput,
   CreateTaskInput,
+  Deck,
+  Flashcard,
   Habit,
   HabitLog,
   HabitWithStats,
+  IntervalPreview,
+  LearnStats,
   Note,
   NoteFolder,
   NoteSummary,
@@ -40,6 +44,8 @@ async function call<T>(command: string, args?: Record<string, unknown>): Promise
 /** Typed wrappers around the Rust commands — the only place that knows command names. */
 export const api = {
   getAppInfo: () => call<AppInfo>("get_app_info"),
+  sendTestNotification: (title: string, body: string) =>
+    call<void>("send_test_notification", { title, body }),
   getSettings: () => call<AppSettings>("get_settings"),
   updateSettings: (settings: AppSettings) =>
     call<AppSettings>("update_settings", { settings }),
@@ -149,6 +155,7 @@ export const api = {
     frequency?: string;
     targetPerPeriod?: number;
     unit?: string;
+    reminderTime?: string | null;
   }) => call<Habit>("create_habit_command", { input }),
   updateHabit: (input: Habit) => call<Habit>("update_habit_command", { input }),
   deleteHabit: (id: string) => call<void>("delete_habit_command", { id }),
@@ -167,9 +174,37 @@ export const api = {
     blockType?: string;
     color?: string;
     location?: string;
+    notifyBeforeMinutes?: number;
   }) => call<ScheduleBlock>("create_schedule_block_command", { input }),
   updateScheduleBlock: (input: Omit<ScheduleBlock, "createdAt">) =>
     call<ScheduleBlock>("update_schedule_block_command", { input }),
   deleteScheduleBlock: (id: string) => call<void>("delete_schedule_block_command", { id }),
   listScheduleBlocks: () => call<ScheduleBlock[]>("list_schedule_blocks_command", {}),
+
+  /*──────────────────────────── FSRS Learning ────────────────────────────*/
+  createDeck: (input: { name: string; description?: string; targetRetention?: number }) =>
+    call<Deck>("create_deck_command", { input }),
+  updateDeck: (id: string, name: string, description: string, targetRetention: number) =>
+    call<void>("update_deck_command", { id, name, description, targetRetention }),
+  deleteDeck: (id: string) => call<void>("delete_deck_command", { id }),
+  listDecks: () => call<Deck[]>("list_decks_command", {}),
+  createFlashcard: (input: {
+    deckId: string;
+    cardType?: string;
+    front: string;
+    back: string;
+    imagePath?: string;
+  }) => call<Flashcard>("create_flashcard_command", { input }),
+  listFlashcards: (deckId: string) =>
+    call<Flashcard[]>("list_flashcards_command", { deckId }),
+  listDueFlashcards: (deckId: string) =>
+    call<Flashcard[]>("list_due_flashcards_command", { deckId }),
+  deleteFlashcard: (id: string) => call<void>("delete_flashcard_command", { id }),
+  previewCardIntervals: (cardId: string) =>
+    call<IntervalPreview | null>("preview_card_intervals_command", { cardId }),
+  reviewFlashcard: (cardId: string, rating: number) =>
+    call<Flashcard | null>("review_flashcard_command", { cardId, rating }),
+  generateCardsFromNote: (deckId: string, noteId: string) =>
+    call<Flashcard[]>("generate_cards_from_note_command", { deckId, noteId }),
+  getLearnStats: () => call<LearnStats>("get_learn_stats_command", {}),
 };

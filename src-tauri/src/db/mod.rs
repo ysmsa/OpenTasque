@@ -1,4 +1,4 @@
-//! SQLite access layer for Tasque.
+//! SQLite access layer for OpenTasque.
 //!
 //! Every feature module owns its own tables but shares the single connection
 //! held by [`crate::state::AppState`]. Connections are always configured here

@@ -17,6 +17,7 @@ pub struct CreateHabitInput {
     pub frequency: Option<String>,
     pub target_per_period: Option<i32>,
     pub unit: Option<String>,
+    pub reminder_time: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -30,6 +31,7 @@ pub struct UpdateHabitInput {
     pub target_per_period: i32,
     pub unit: String,
     pub archived: bool,
+    pub reminder_time: Option<String>,
 }
 
 #[tauri::command]
@@ -50,6 +52,8 @@ pub fn create_habit_command(
         target_per_period: input.target_per_period.unwrap_or(1).max(1),
         unit: input.unit.unwrap_or_default(),
         archived: false,
+        reminder_time: input.reminder_time.filter(|s| !s.trim().is_empty()),
+        last_notified_date: None,
         created_at: chrono::Utc::now().to_rfc3339(),
     };
     insert_habit(&conn, &habit).map_err(|e| e.to_string())
@@ -73,6 +77,8 @@ pub fn update_habit_command(
         target_per_period: input.target_per_period.max(1),
         unit: input.unit,
         archived: input.archived,
+        reminder_time: input.reminder_time.filter(|s| !s.trim().is_empty()),
+        last_notified_date: None,
         created_at: String::new(),
     };
     update_habit(&conn, &habit).map_err(|e| e.to_string())

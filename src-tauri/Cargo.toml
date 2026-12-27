@@ -1,8 +1,8 @@
 [package]
-name = "tasque"
+name = "opentasque"
 version = "0.1.0"
-description = "Tasque — local-first personal management and productivity center"
-authors = ["Tasque contributors"]
+description = "OpenTasque — local-first personal management and productivity center"
+authors = ["OpenTasque contributors"]
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -10,7 +10,7 @@ edition = "2024"
 [lib]
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
-name = "tasque_lib"
+name = "opentasque_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

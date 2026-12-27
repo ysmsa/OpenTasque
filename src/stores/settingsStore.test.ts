@@ -18,6 +18,9 @@ const persisted: AppSettings = {
   sidebarCollapsed: true,
   minimizeToTray: false,
   hiddenModules: ["learn"],
+  notificationsEnabled: false,
+  scheduleNotificationsEnabled: true,
+  habitNotificationsEnabled: false,
 };
 
 describe("settingsStore", () => {

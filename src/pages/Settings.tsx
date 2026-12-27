@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Bell,
   CircleAlert,
   Languages,
   Monitor,
@@ -160,6 +161,55 @@ export function Settings() {
                 </label>
               );
             })}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title={t("settings.notificationsSection")}
+        description={t("settings.notificationsDescription")}
+      >
+        <div className="subtask-list">
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={settings.notificationsEnabled}
+              onChange={(e) => void update({ notificationsEnabled: e.target.checked })}
+            />
+            <span>{t("settings.notificationsEnabled")}</span>
+          </label>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={settings.scheduleNotificationsEnabled}
+              disabled={!settings.notificationsEnabled}
+              onChange={(e) => void update({ scheduleNotificationsEnabled: e.target.checked })}
+            />
+            <span>{t("settings.scheduleNotificationsEnabled")}</span>
+          </label>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={settings.habitNotificationsEnabled}
+              disabled={!settings.notificationsEnabled}
+              onChange={(e) => void update({ habitNotificationsEnabled: e.target.checked })}
+            />
+            <span>{t("settings.habitNotificationsEnabled")}</span>
+          </label>
+        </div>
+        <div style={{ marginTop: "12px" }}>
+          <button
+            type="button"
+            className="button"
+            onClick={() =>
+              void api.sendTestNotification(
+                t("app.name"),
+                t("settings.testNotificationBody"),
+              )
+            }
+          >
+            <Bell size={14} aria-hidden="true" />
+            {t("settings.testNotification")}
+          </button>
         </div>
       </SectionCard>
 

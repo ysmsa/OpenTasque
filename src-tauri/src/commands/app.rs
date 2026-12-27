@@ -32,3 +32,18 @@ pub fn get_app_info(state: State<'_, AppState>) -> Result<AppInfo, String> {
         os: std::env::consts::OS.to_string(),
     })
 }
+
+#[tauri::command]
+pub fn send_test_notification(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title(&title)
+        .body(&body)
+        .show()
+        .map_err(|e| e.to_string())
+}

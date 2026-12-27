@@ -20,6 +20,7 @@ export function Habits() {
   const [unit, setUnit] = useState("");
   const [color, setColor] = useState(COLORS[0]);
   const [frequency, setFrequency] = useState<HabitFrequency>("daily");
+  const [reminderTime, setReminderTime] = useState("");
 
   useEffect(() => {
     void loadAll();
@@ -45,11 +46,13 @@ export function Habits() {
       frequency,
       targetPerPeriod: Math.max(1, Number.parseInt(target, 10) || 1),
       unit: unit.trim(),
+      reminderTime: reminderTime || null,
     });
     setName("");
     setDescription("");
     setTarget("1");
     setUnit("");
+    setReminderTime("");
     setModalOpen(false);
   };
 
@@ -284,6 +287,16 @@ export function Habits() {
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
                     placeholder={t("habits.unitPlaceholder")}
+                  />
+                </label>
+
+                <label className="field">
+                  <span>{t("habits.reminderTimeLabel")}</span>
+                  <input
+                    type="time"
+                    className="input"
+                    value={reminderTime}
+                    onChange={(e) => setReminderTime(e.target.value)}
                   />
                 </label>
               </div>

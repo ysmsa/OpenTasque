@@ -32,7 +32,7 @@ export const primaryNav: NavEntry[] = [
   { key: "schedule", path: "/schedule", labelKey: "nav.schedule", icon: Clock3, group: "planning" },
   { key: "notes", path: "/notes", labelKey: "nav.notes", icon: NotebookPen, group: "growth" },
   { key: "habits", path: "/habits", labelKey: "nav.habits", icon: Target, group: "growth" },
-  { key: "learn", path: "/learn", labelKey: "nav.learn", icon: GraduationCap, group: "growth", phase: 4 },
+  { key: "learn", path: "/learn", labelKey: "nav.learn", icon: GraduationCap, group: "growth" },
   { key: "automation", path: "/automation", labelKey: "nav.automation", icon: Workflow, group: "growth", phase: 5 },
 ];
 

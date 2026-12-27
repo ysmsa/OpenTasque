@@ -5,6 +5,7 @@ import { moduleEntries } from "../navigation/navigation";
 import { Calendar } from "../pages/Calendar";
 import { Dashboard } from "../pages/Dashboard";
 import { Habits } from "../pages/Habits";
+import { Learn } from "../pages/Learn";
 import { NotFound } from "../pages/NotFound";
 import { Notes } from "../pages/Notes";
 import { Schedule } from "../pages/Schedule";
@@ -26,13 +27,16 @@ export const router = createHashRouter([
       { path: "schedule", element: <Schedule /> },
       { path: "notes", element: <Notes /> },
       { path: "habits", element: <Habits /> },
+      { path: "learn", element: <Learn /> },
       ...moduleEntries
         .filter(
           (entry) =>
             entry.key !== "tasks" &&
             entry.key !== "calendar" &&
+            entry.key !== "schedule" &&
             entry.key !== "notes" &&
-            entry.key !== "habits",
+            entry.key !== "habits" &&
+            entry.key !== "learn",
         )
         .map((entry) => ({
           path: entry.path.replace(/^\//, ""),
