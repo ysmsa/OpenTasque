@@ -8,7 +8,7 @@
 use rusqlite::Connection;
 
 /// Highest schema version understood by this build of OpenTasque.
-pub const SCHEMA_VERSION: u32 = 6;
+pub const SCHEMA_VERSION: u32 = 7;
 
 /// Migration 1 — the Phase 1 foundation.
 ///
@@ -271,6 +271,33 @@ CREATE INDEX IF NOT EXISTS idx_flashcards_deck_due ON flashcards(deck_id, due_at
 CREATE INDEX IF NOT EXISTS idx_review_logs_reviewed_at ON review_logs(reviewed_at DESC);
 "#;
 
+/// Migration 7 — Phase 5: Visual Automation Engine (`automation_rules` & `automation_logs`).
+const MIGRATION_7: &str = r#"
+CREATE TABLE IF NOT EXISTS automation_rules (
+    id                TEXT PRIMARY KEY NOT NULL,
+    name              TEXT NOT NULL,
+    enabled           INTEGER NOT NULL DEFAULT 1,
+    trigger_type      TEXT NOT NULL DEFAULT 'time_of_day',
+    trigger_value     TEXT NOT NULL DEFAULT '14:00',
+    condition_type    TEXT NOT NULL DEFAULT 'always',
+    condition_value   TEXT NOT NULL DEFAULT '',
+    action_type       TEXT NOT NULL DEFAULT 'send_notification',
+    action_value      TEXT NOT NULL DEFAULT '',
+    last_triggered_at TEXT,
+    created_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS automation_logs (
+    id          TEXT PRIMARY KEY NOT NULL,
+    rule_id     TEXT REFERENCES automation_rules(id) ON DELETE SET NULL,
+    rule_name   TEXT NOT NULL,
+    summary     TEXT NOT NULL DEFAULT '',
+    executed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_automation_logs_executed ON automation_logs(executed_at DESC);
+"#;
+
 /// Ordered `(target_version, sql)` pairs. Append entries for new phases and
 /// never edit a migration that has already shipped.
 fn migrations() -> &'static [(u32, &'static str)] {
@@ -281,6 +308,7 @@ fn migrations() -> &'static [(u32, &'static str)] {
         (4, MIGRATION_4),
         (5, MIGRATION_5),
         (6, MIGRATION_6),
+        (7, MIGRATION_7),
     ]
 }
 

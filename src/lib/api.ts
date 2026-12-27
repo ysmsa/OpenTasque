@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
   AppSettings,
+  AutomationLog,
+  AutomationRule,
   Category,
   CreateCategoryInput,
   CreateRecurrenceRuleInput,
@@ -207,4 +209,23 @@ export const api = {
   generateCardsFromNote: (deckId: string, noteId: string) =>
     call<Flashcard[]>("generate_cards_from_note_command", { deckId, noteId }),
   getLearnStats: () => call<LearnStats>("get_learn_stats_command", {}),
+
+  /*──────────────────────────── Automation ────────────────────────────*/
+  createAutomationRule: (input: {
+    name: string;
+    triggerType: string;
+    triggerValue: string;
+    conditionType: string;
+    conditionValue?: string;
+    actionType: string;
+    actionValue: string;
+  }) => call<AutomationRule>("create_automation_rule_command", { input }),
+  listAutomationRules: () => call<AutomationRule[]>("list_automation_rules_command", {}),
+  toggleAutomationRule: (id: string, enabled: boolean) =>
+    call<void>("toggle_automation_rule_command", { id, enabled }),
+  deleteAutomationRule: (id: string) => call<void>("delete_automation_rule_command", { id }),
+  listAutomationLogs: (limit = 30) =>
+    call<AutomationLog[]>("list_automation_logs_command", { limit }),
+  runAutomationRuleNow: (id: string) =>
+    call<void>("run_automation_rule_now_command", { id }),
 };

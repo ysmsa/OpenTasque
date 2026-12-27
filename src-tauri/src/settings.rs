@@ -35,6 +35,7 @@ pub struct AppSettings {
     pub notifications_enabled: bool,
     pub schedule_notifications_enabled: bool,
     pub habit_notifications_enabled: bool,
+    pub custom_accent_color: Option<String>,
 }
 
 impl Default for AppSettings {
@@ -48,6 +49,7 @@ impl Default for AppSettings {
             notifications_enabled: true,
             schedule_notifications_enabled: true,
             habit_notifications_enabled: true,
+            custom_accent_color: None,
         }
     }
 }
@@ -121,6 +123,13 @@ pub fn load(conn: &Connection) -> AppSettings {
         settings.habit_notifications_enabled = matches!(raw.as_str(), "true" | "1");
     }
 
+    if let Some(raw) = get_raw(conn, "custom_accent_color") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            settings.custom_accent_color = Some(trimmed.to_string());
+        }
+    }
+
     settings
 }
 
@@ -129,7 +138,7 @@ pub fn save(conn: &mut Connection, settings: &AppSettings) -> rusqlite::Result<(
     let tx = conn.transaction()?;
 
     let hidden_json = serde_json::to_string(&settings.hidden_modules).unwrap_or_else(|_| "[]".to_string());
-    let entries: [(&str, String); 8] = [
+    let entries: [(&str, String); 9] = [
         ("theme", theme_key(settings.theme).to_string()),
         ("language", language_key(settings.language).to_string()),
         ("sidebar_collapsed", settings.sidebar_collapsed.to_string()),
@@ -143,6 +152,10 @@ pub fn save(conn: &mut Connection, settings: &AppSettings) -> rusqlite::Result<(
         (
             "habit_notifications_enabled",
             settings.habit_notifications_enabled.to_string(),
+        ),
+        (
+            "custom_accent_color",
+            settings.custom_accent_color.clone().unwrap_or_default(),
         ),
     ];
 
@@ -187,6 +200,7 @@ mod tests {
             notifications_enabled: false,
             schedule_notifications_enabled: true,
             habit_notifications_enabled: false,
+            custom_accent_color: Some("#0ea5e9".to_string()),
         };
         save(&mut conn, &wanted).unwrap();
         assert_eq!(load(&conn), wanted);
@@ -205,6 +219,7 @@ mod tests {
             notifications_enabled: true,
             schedule_notifications_enabled: false,
             habit_notifications_enabled: true,
+            custom_accent_color: None,
         };
         save(&mut conn, &wanted).unwrap();
 
@@ -212,7 +227,7 @@ mod tests {
         let row_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM settings", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(row_count, 8);
+        assert_eq!(row_count, 9);
     }
 
     #[test]

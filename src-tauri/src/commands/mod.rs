@@ -1,4 +1,5 @@
 pub mod app;
+pub mod automation;
 pub mod habits;
 pub mod learn;
 pub mod notes;

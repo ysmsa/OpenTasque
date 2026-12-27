@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { RouterProvider } from "react-router-dom";
 import { ReminderAlertModal } from "./components/tasks/ReminderAlertModal";
 import i18n from "./i18n";
@@ -10,6 +10,7 @@ import { useThemeEffect } from "./theme/useTheme";
 export function App() {
   const load = useSettingsStore((s) => s.load);
   const language = useSettingsStore((s) => s.settings.language);
+  const [focusBanner, setFocusBanner] = useState<string | null>(null);
 
   useEffect(() => {
     void load();
@@ -26,20 +27,59 @@ export function App() {
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    let unlisten: (() => void) | undefined;
+    const unlisteners: Array<() => void> = [];
     void (async () => {
       const { listen } = await import("@tauri-apps/api/event");
-      unlisten = await listen("tray:new-task", () => {
-        void router.navigate("/tasks");
-      });
+      unlisteners.push(
+        await listen("tray:new-task", () => {
+          void router.navigate("/tasks");
+        }),
+      );
+      unlisteners.push(
+        await listen<string>("automation:navigate", (ev) => {
+          if (ev.payload) void router.navigate(ev.payload);
+        }),
+      );
+      unlisteners.push(
+        await listen<string>("automation:focus", (ev) => {
+          setFocusBanner(ev.payload || "Focus mode");
+        }),
+      );
     })();
     return () => {
-      unlisten?.();
+      unlisteners.forEach((fn) => fn());
     };
   }, []);
 
   return (
     <>
+      {focusBanner ? (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "16px",
+            right: "16px",
+            zIndex: 60,
+            background: "var(--color-primary)",
+            color: "var(--color-on-primary)",
+            padding: "8px 14px",
+            borderRadius: "8px",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            boxShadow: "var(--shadow-md)",
+          }}
+        >
+          <span>{focusBanner}</span>
+          <button
+            type="button"
+            onClick={() => setFocusBanner(null)}
+            style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer" }}
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
       <RouterProvider router={router} />
       <ReminderAlertModal />
     </>

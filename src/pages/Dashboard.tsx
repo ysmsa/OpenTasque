@@ -19,9 +19,11 @@ import { Badge, PageHeader, SectionCard, StatCard } from "../components/ui/primi
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatBytes, localeTag } from "../lib/format";
+import { getDailyHistory, getDailyWord } from "../lib/dailyInfo";
 import { toIsoDate } from "../lib/taskViews";
 import type { AppInfo } from "../lib/types";
 import { primaryNav } from "../navigation/navigation";
+import { useNoteStore } from "../stores/noteStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useTaskStore } from "../stores/taskStore";
 
@@ -33,7 +35,16 @@ export function Dashboard() {
 
   const { tasks, allReminders, runtimeAvailable, loadAll, snoozeReminder, dismissReminder } =
     useTaskStore();
+  const { createNote } = useNoteStore();
   const hiddenModules = useSettingsStore((s) => s.settings.hiddenModules);
+  const [quickNote, setQuickNote] = useState("");
+  const [quickNoteSaved, setQuickNoteSaved] = useState(false);
+  const [nowClock, setNowClock] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowClock(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const loadInfo = useCallback(async () => {
     setLoading(true);
@@ -60,6 +71,26 @@ export function Dashboard() {
     month: "long",
     year: "numeric",
   }).format(todayDate);
+
+  const wordOfDay = useMemo(() => getDailyWord(todayDate), [todayIso]);
+  const historyOfDay = useMemo(() => getDailyHistory(todayDate), [todayIso]);
+  const liveTime = new Intl.DateTimeFormat(localeTag(i18n.language), {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(nowClock);
+
+  const handleSaveQuickNote = async () => {
+    const text = quickNote.trim();
+    if (!text || !runtimeAvailable) return;
+    await createNote({
+      title: `${t("dashboard.quickNote")} (${todayIso})`,
+      content: text,
+      tags: ["quick-note"],
+    });
+    setQuickNote("");
+    setQuickNoteSaved(true);
+    window.setTimeout(() => setQuickNoteSaved(false), 1800);
+  };
 
   const taskStats = useMemo(() => {
     let dueToday = 0;
@@ -96,8 +127,55 @@ export function Dashboard() {
       <PageHeader
         title={t("dashboard.welcome")}
         description={t("dashboard.subtitle")}
-        meta={<span className="page-header__date">{today}</span>}
+        meta={
+          <span className="page-header__date">
+            {today} · <strong>{liveTime}</strong>
+          </span>
+        }
       />
+
+      <section className="section" aria-labelledby="dashboard-daily-heading">
+        <div className="section__head">
+          <h2 id="dashboard-daily-heading">{t("dashboard.dailyHub")}</h2>
+        </div>
+        <div className="two-col-grid">
+          <SectionCard title={t("dashboard.wordOfDay")}>
+            <p style={{ margin: "0 0 6px", fontWeight: 700, fontSize: "1.05rem" }}>
+              {wordOfDay.word}
+            </p>
+            <p className="muted-text" style={{ margin: 0 }}>
+              {i18n.language === "en" ? wordOfDay.meaningEn : wordOfDay.meaningTr}
+            </p>
+          </SectionCard>
+
+          <SectionCard title={t("dashboard.todayInHistory")}>
+            <p style={{ margin: 0 }}>
+              {i18n.language === "en" ? historyOfDay.en : historyOfDay.tr}
+            </p>
+          </SectionCard>
+        </div>
+
+        {runtimeAvailable ? (
+          <SectionCard title={t("dashboard.quickNote")}>
+            <div className="inline-form">
+              <input
+                type="text"
+                className="input"
+                value={quickNote}
+                onChange={(e) => setQuickNote(e.target.value)}
+                placeholder={t("dashboard.quickNotePlaceholder")}
+              />
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => void handleSaveQuickNote()}
+              >
+                {quickNoteSaved ? t("dashboard.quickNoteSaved") : t("dashboard.quickNoteSave")}
+              </button>
+            </div>
+          </SectionCard>
+        ) : null}
+      </section>
 
       {runtimeAvailable ? (
         <section className="section" aria-labelledby="dashboard-tasks-heading">

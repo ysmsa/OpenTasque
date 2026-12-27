@@ -130,6 +130,37 @@ export function Settings() {
           </div>
         </div>
 
+        <div className="setting-block">
+          <h3 className="setting-block__label">{t("settings.accentColor")}</h3>
+          <div className="category-chips">
+            {["#4f46e5", "#0e7490", "#15803d", "#b45309", "#dc2626", "#7c3aed"].map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                className={`color-dot${settings.customAccentColor === hex ? " color-dot--active" : ""}`}
+                style={{ background: hex }}
+                onClick={() => void update({ customAccentColor: hex })}
+                aria-label={hex}
+              />
+            ))}
+            <input
+              type="color"
+              value={settings.customAccentColor ?? "#4f46e5"}
+              onChange={(e) => void update({ customAccentColor: e.target.value })}
+              aria-label={t("settings.accentColor")}
+            />
+            {settings.customAccentColor ? (
+              <button
+                type="button"
+                className="button"
+                onClick={() => void update({ customAccentColor: null })}
+              >
+                {t("settings.resetAccent")}
+              </button>
+            ) : null}
+          </div>
+        </div>
+
         <p className="muted-note">
           <CircleAlert size={14} aria-hidden="true" />
           {t("settings.autoSaved")}

@@ -13,6 +13,11 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 use uuid::Uuid;
 
+use crate::automation::{
+    evaluate_condition, list_rules, record_execution, should_fire_periodic, system_idle_minutes,
+    AutomationRule,
+};
+use crate::commands::automation::dispatch_rule_action;
 use crate::habits::{list_habits_with_stats, mark_habit_notified};
 use crate::schedule::{list_schedule_blocks, mark_schedule_block_notified};
 use crate::state::AppState;
@@ -60,7 +65,7 @@ fn process_due_notifications(app: &AppHandle) {
     let local_time = now_local.time();
     let today_weekday = now_local.weekday().number_from_monday() as i32;
 
-    let dispatches: Vec<ToastDispatch> = {
+    let (dispatches, triggered_rules): (Vec<ToastDispatch>, Vec<AutomationRule>) = {
         let Ok(conn) = state.db.lock() else {
             return;
         };
@@ -224,7 +229,21 @@ fn process_due_notifications(app: &AppHandle) {
             }
         }
 
-        out
+        // 4. Automation rules
+        let mut fired_rules = Vec::new();
+        let idle_mins = system_idle_minutes();
+        if let Ok(rules) = list_rules(&conn) {
+            for rule in rules {
+                if should_fire_periodic(&rule, idle_mins)
+                    && evaluate_condition(&conn, &rule, &now_iso)
+                {
+                    record_execution(&conn, &rule, &rule.action_type);
+                    fired_rules.push(rule);
+                }
+            }
+        }
+
+        (out, fired_rules)
     };
 
     for item in dispatches {
@@ -238,5 +257,9 @@ fn process_due_notifications(app: &AppHandle) {
         if let Some(payload) = item.modal_payload {
             let _ = app.emit("reminder:fired", &payload);
         }
+    }
+
+    for rule in triggered_rules {
+        dispatch_rule_action(app, &rule);
     }
 }

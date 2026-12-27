@@ -21,6 +21,7 @@ const persisted: AppSettings = {
   notificationsEnabled: false,
   scheduleNotificationsEnabled: true,
   habitNotificationsEnabled: false,
+  customAccentColor: "#0ea5e9",
 };
 
 describe("settingsStore", () => {

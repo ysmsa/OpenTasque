@@ -5,7 +5,7 @@
 Built with **Tauri 2 (Rust)**, **React 19**, **TypeScript**, **Vite 8**, and **SQLite** (`rusqlite`).
 All data is stored exclusively in a local SQLite database on your device.
 
-> **Status:** Phases 1–4 are implemented (Tasks, Calendar, Working Schedule, Notes with FTS5/Backlinks, Habits, FSRS Learning, and Unified Desktop Notifications).
+> **Status:** All roadmap phases (Phases 1–8) are implemented in **OpenTasque v0.2.0**!
 
 ---
 
@@ -39,10 +39,9 @@ All data is stored exclusively in a local SQLite database on your device.
 | **Habits** (Daily/weekly habits, streak tracking, 28-day activity grid) | ✅ |
 | **Working Schedule** (Weekly timetable with topics, time blocks & Task/Note links) | ✅ |
 | **Learn (FSRS)** (Spaced repetition flashcards, retention targets, Note-to-Card import) | ✅ |
-| Visual Automation Engine | ⏳ Phase 5 |
-| Daily Info Widgets | ⏳ Phase 6 |
-| Custom Theme Editor & Multi-Dashboard | ⏳ Phase 7 |
-| Packaging & Windows Installer | ⏳ Phase 8 |
+| **Visual Automation Engine** (Local Trigger → Condition → Action rules, idle & time triggers) | ✅ |
+| **Daily Info Center & Theme Editor** (Live clock, Word of the Day, Today in History, Quick Note, Accent Color) | ✅ |
+| **Packaging & Windows NSIS Installer** (`OpenTasque_0.2.0_x64-setup.exe`) | ✅ |
 
 ---
 

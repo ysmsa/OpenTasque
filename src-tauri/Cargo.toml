@@ -1,6 +1,6 @@
 [package]
 name = "opentasque"
-version = "0.1.0"
+version = "0.2.0"
 description = "OpenTasque — local-first personal management and productivity center"
 authors = ["OpenTasque contributors"]
 edition = "2024"

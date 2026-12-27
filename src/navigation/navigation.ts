@@ -33,7 +33,7 @@ export const primaryNav: NavEntry[] = [
   { key: "notes", path: "/notes", labelKey: "nav.notes", icon: NotebookPen, group: "growth" },
   { key: "habits", path: "/habits", labelKey: "nav.habits", icon: Target, group: "growth" },
   { key: "learn", path: "/learn", labelKey: "nav.learn", icon: GraduationCap, group: "growth" },
-  { key: "automation", path: "/automation", labelKey: "nav.automation", icon: Workflow, group: "growth", phase: 5 },
+  { key: "automation", path: "/automation", labelKey: "nav.automation", icon: Workflow, group: "growth" },
 ];
 
 export const settingsEntry: NavEntry = {

@@ -12,6 +12,7 @@ export interface AppSettings {
   notificationsEnabled: boolean;
   scheduleNotificationsEnabled: boolean;
   habitNotificationsEnabled: boolean;
+  customAccentColor: string | null;
 }
 
 /** Mirrors `AppInfo` in `src-tauri/src/commands/app.rs`. */
@@ -32,6 +33,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   notificationsEnabled: true,
   scheduleNotificationsEnabled: true,
   habitNotificationsEnabled: true,
+  customAccentColor: null,
 };
 
 /*──────────────────────────── Phase 2: Task Management ────────────────────────*/
@@ -340,4 +342,28 @@ export interface IntervalPreview {
   hardDays: number;
   goodDays: number;
   easyDays: number;
+}
+
+/*──────────────────────────── Phase 5: Automation ────────────────────────*/
+
+export interface AutomationRule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  triggerType: string;
+  triggerValue: string;
+  conditionType: string;
+  conditionValue: string;
+  actionType: string;
+  actionValue: string;
+  lastTriggeredAt: string | null;
+  createdAt: string;
+}
+
+export interface AutomationLog {
+  id: string;
+  ruleId: string | null;
+  ruleName: string;
+  summary: string;
+  executedAt: string;
 }

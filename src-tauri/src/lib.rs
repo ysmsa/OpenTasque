@@ -4,6 +4,7 @@
 //! per-user app data directory and registers the command handlers exposed to
 //! the React frontend.
 
+mod automation;
 mod commands;
 mod db;
 mod fsrs;
@@ -176,6 +177,12 @@ pub fn run() {
             commands::learn::review_flashcard_command,
             commands::learn::generate_cards_from_note_command,
             commands::learn::get_learn_stats_command,
+            commands::automation::create_automation_rule_command,
+            commands::automation::list_automation_rules_command,
+            commands::automation::toggle_automation_rule_command,
+            commands::automation::delete_automation_rule_command,
+            commands::automation::list_automation_logs_command,
+            commands::automation::run_automation_rule_now_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
