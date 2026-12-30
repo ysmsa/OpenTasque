@@ -1,7 +1,5 @@
 import { createHashRouter } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
-import { ModulePlaceholder } from "../components/ModulePlaceholder";
-import { moduleEntries } from "../navigation/navigation";
 import { Automation } from "../pages/Automation";
 import { Calendar } from "../pages/Calendar";
 import { Dashboard } from "../pages/Dashboard";
@@ -30,21 +28,6 @@ export const router = createHashRouter([
       { path: "habits", element: <Habits /> },
       { path: "learn", element: <Learn /> },
       { path: "automation", element: <Automation /> },
-      ...moduleEntries
-        .filter(
-          (entry) =>
-            entry.key !== "tasks" &&
-            entry.key !== "calendar" &&
-            entry.key !== "schedule" &&
-            entry.key !== "notes" &&
-            entry.key !== "habits" &&
-            entry.key !== "learn" &&
-            entry.key !== "automation",
-        )
-        .map((entry) => ({
-          path: entry.path.replace(/^\//, ""),
-          element: <ModulePlaceholder entry={entry} />,
-        })),
       { path: "settings", element: <Settings /> },
       { path: "*", element: <NotFound /> },
     ],

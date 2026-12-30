@@ -10,9 +10,12 @@ export interface AppSettings {
   minimizeToTray: boolean;
   hiddenModules: string[];
   notificationsEnabled: boolean;
+  notificationSoundEnabled: boolean;
+  notificationPopupEnabled: boolean;
   scheduleNotificationsEnabled: boolean;
   habitNotificationsEnabled: boolean;
   customAccentColor: string | null;
+  hiddenDashboardWidgets: string[];
 }
 
 /** Mirrors `AppInfo` in `src-tauri/src/commands/app.rs`. */
@@ -31,9 +34,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   minimizeToTray: true,
   hiddenModules: [],
   notificationsEnabled: true,
+  notificationSoundEnabled: true,
+  notificationPopupEnabled: true,
   scheduleNotificationsEnabled: true,
   habitNotificationsEnabled: true,
   customAccentColor: null,
+  hiddenDashboardWidgets: [],
 };
 
 /*──────────────────────────── Phase 2: Task Management ────────────────────────*/

@@ -134,6 +134,14 @@ fn process_due_notifications(app: &AppHandle) {
         }
 
         // 2. Working Schedule blocks
+        let default_channel = if settings.notification_popup_enabled {
+            "modal"
+        } else if settings.notification_sound_enabled {
+            "sound"
+        } else {
+            "toast"
+        };
+
         if settings.schedule_notifications_enabled {
             if let Ok(blocks) = list_schedule_blocks(&conn) {
                 for block in blocks {
@@ -148,7 +156,7 @@ fn process_due_notifications(app: &AppHandle) {
                     };
                     let trigger_at =
                         start - chrono::Duration::minutes(block.notify_before_minutes as i64);
-                    let window_end = start + chrono::Duration::minutes(5);
+                    let window_end = start + chrono::Duration::minutes(15);
                     if local_time >= trigger_at && local_time <= window_end {
                         if mark_schedule_block_notified(&conn, &block.id, &today_iso).is_err() {
                             continue;
@@ -172,9 +180,16 @@ fn process_due_notifications(app: &AppHandle) {
                             },
                         );
                         out.push(ToastDispatch {
-                            title,
-                            body,
-                            modal_payload: None,
+                            title: title.clone(),
+                            body: body.clone(),
+                            modal_payload: Some(ReminderFiredPayload {
+                                reminder_id: format!("schedule:{}", block.id),
+                                task_id: String::new(),
+                                title,
+                                body,
+                                channel: default_channel.to_string(),
+                                fired_at: now_iso.clone(),
+                            }),
                         });
                     }
                 }
@@ -198,7 +213,7 @@ fn process_due_notifications(app: &AppHandle) {
                     let Some(rem_time) = parse_hhmm(rem_time_str) else {
                         continue;
                     };
-                    let window_end = rem_time + chrono::Duration::minutes(15);
+                    let window_end = rem_time + chrono::Duration::minutes(30);
                     if local_time >= rem_time && local_time <= window_end {
                         if mark_habit_notified(&conn, &h.id, &today_iso).is_err() {
                             continue;
@@ -220,9 +235,16 @@ fn process_due_notifications(app: &AppHandle) {
                             },
                         );
                         out.push(ToastDispatch {
-                            title,
-                            body,
-                            modal_payload: None,
+                            title: title.clone(),
+                            body: body.clone(),
+                            modal_payload: Some(ReminderFiredPayload {
+                                reminder_id: format!("habit:{}", h.id),
+                                task_id: String::new(),
+                                title,
+                                body,
+                                channel: default_channel.to_string(),
+                                fired_at: now_iso.clone(),
+                            }),
                         });
                     }
                 }

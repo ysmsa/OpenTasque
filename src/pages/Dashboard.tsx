@@ -12,9 +12,13 @@ import {
   Layers,
   ListTodo,
   MonitorSmartphone,
+  Pause,
+  Play,
   RefreshCw,
+  RotateCcw,
   TriangleAlert,
 } from "lucide-react";
+import { playAlertTone } from "../components/tasks/ReminderAlertModal";
 import { Badge, PageHeader, SectionCard, StatCard } from "../components/ui/primitives";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -37,14 +41,32 @@ export function Dashboard() {
     useTaskStore();
   const { createNote } = useNoteStore();
   const hiddenModules = useSettingsStore((s) => s.settings.hiddenModules);
+  const hiddenWidgets = useSettingsStore((s) => s.settings.hiddenDashboardWidgets);
   const [quickNote, setQuickNote] = useState("");
   const [quickNoteSaved, setQuickNoteSaved] = useState(false);
   const [nowClock, setNowClock] = useState(() => new Date());
+  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
+  const [focusRunning, setFocusRunning] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowClock(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const id = window.setInterval(() => {
+      setFocusSeconds((prev) => {
+        if (prev <= 1) {
+          setFocusRunning(false);
+          playAlertTone();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [focusRunning]);
 
   const loadInfo = useCallback(async () => {
     setLoading(true);
@@ -122,6 +144,10 @@ export function Dashboard() {
     [allReminders],
   );
 
+  const showWidget = (key: string) => !hiddenWidgets.includes(key);
+  const focusMins = String(Math.floor(focusSeconds / 60)).padStart(2, "0");
+  const focusSecs = String(focusSeconds % 60).padStart(2, "0");
+
   return (
     <div className="page">
       <PageHeader
@@ -134,7 +160,8 @@ export function Dashboard() {
         }
       />
 
-      <section className="section" aria-labelledby="dashboard-daily-heading">
+      {showWidget("dailyHub") ? (
+        <section className="section" aria-labelledby="dashboard-daily-heading">
         <div className="section__head">
           <h2 id="dashboard-daily-heading">{t("dashboard.dailyHub")}</h2>
         </div>
@@ -176,8 +203,52 @@ export function Dashboard() {
           </SectionCard>
         ) : null}
       </section>
+      ) : null}
 
-      {runtimeAvailable ? (
+      {showWidget("focusTimer") ? (
+        <section className="section">
+          <SectionCard title={t("dashboard.focusTimer")}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+              <span style={{ fontSize: "1.8rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+                {focusMins}:{focusSecs}
+              </span>
+              <div className="snooze-row">
+                <button
+                  type="button"
+                  className="button button--primary"
+                  onClick={() => setFocusRunning((r) => !r)}
+                >
+                  {focusRunning ? <Pause size={14} /> : <Play size={14} />}
+                  {focusRunning ? t("dashboard.focusPause") : t("dashboard.focusStart")}
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    setFocusRunning(false);
+                    setFocusSeconds(25 * 60);
+                  }}
+                >
+                  <RotateCcw size={14} />
+                  25m
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => {
+                    setFocusRunning(false);
+                    setFocusSeconds(50 * 60);
+                  }}
+                >
+                  50m
+                </button>
+              </div>
+            </div>
+          </SectionCard>
+        </section>
+      ) : null}
+
+      {runtimeAvailable && showWidget("taskSummary") ? (
         <section className="section" aria-labelledby="dashboard-tasks-heading">
           <div className="section__head">
             <h2 id="dashboard-tasks-heading">{t("dashboard.taskSummary")}</h2>
@@ -241,6 +312,7 @@ export function Dashboard() {
         </section>
       ) : null}
 
+      {showWidget("systemStatus") ? (
       <section className="section" aria-labelledby="dashboard-status-heading">
         <div className="section__head">
           <h2 id="dashboard-status-heading">{t("dashboard.systemStatus")}</h2>
@@ -299,7 +371,9 @@ export function Dashboard() {
           </>
         )}
       </section>
+      ) : null}
 
+      {showWidget("modules") ? (
       <section className="section" aria-labelledby="dashboard-modules-heading">
         <div className="section__head">
           <h2 id="dashboard-modules-heading">{t("dashboard.modules")}</h2>
@@ -332,6 +406,7 @@ export function Dashboard() {
             })}
         </div>
       </section>
+      ) : null}
     </div>
   );
 }

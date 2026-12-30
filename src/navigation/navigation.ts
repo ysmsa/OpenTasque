@@ -44,8 +44,3 @@ export const settingsEntry: NavEntry = {
 };
 
 export const allNav: NavEntry[] = [...primaryNav, settingsEntry];
-
-/** Entries that map to a module page delivered in a later roadmap phase. */
-export const moduleEntries: NavEntry[] = primaryNav.filter(
-  (entry) => entry.phase !== undefined,
-);

@@ -1,6 +1,6 @@
 [package]
 name = "opentasque"
-version = "0.2.0"
+version = "0.3.0"
 description = "OpenTasque — local-first personal management and productivity center"
 authors = ["OpenTasque contributors"]
 edition = "2024"
@@ -25,6 +25,10 @@ serde_json = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4"] }
+aes-gcm = "0.10"
+pbkdf2 = { version = "0.12", features = ["simple"] }
+sha2 = "0.10"
+getrandom = "0.2"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

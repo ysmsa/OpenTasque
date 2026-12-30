@@ -3,13 +3,16 @@ import { useTranslation } from "react-i18next";
 import {
   Bell,
   CircleAlert,
+  Download,
   Languages,
+  Lock,
   Monitor,
   Moon,
   Palette,
   Sun,
   TriangleAlert,
 } from "lucide-react";
+import { playAlertTone } from "../components/tasks/ReminderAlertModal";
 import { PageHeader, SectionCard } from "../components/ui/primitives";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -37,6 +40,10 @@ export function Settings() {
 
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [infoError, setInfoError] = useState<string | null>(null);
+  const [backupPassword, setBackupPassword] = useState("");
+  const [restorePath, setRestorePath] = useState("");
+  const [dataMessage, setDataMessage] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
 
   const loadInfo = useCallback(async () => {
     try {
@@ -211,6 +218,24 @@ export function Settings() {
           <label className="checkbox-inline">
             <input
               type="checkbox"
+              checked={settings.notificationSoundEnabled}
+              disabled={!settings.notificationsEnabled}
+              onChange={(e) => void update({ notificationSoundEnabled: e.target.checked })}
+            />
+            <span>{t("settings.notificationSoundEnabled")}</span>
+          </label>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={settings.notificationPopupEnabled}
+              disabled={!settings.notificationsEnabled}
+              onChange={(e) => void update({ notificationPopupEnabled: e.target.checked })}
+            />
+            <span>{t("settings.notificationPopupEnabled")}</span>
+          </label>
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
               checked={settings.scheduleNotificationsEnabled}
               disabled={!settings.notificationsEnabled}
               onChange={(e) => void update({ scheduleNotificationsEnabled: e.target.checked })}
@@ -231,16 +256,47 @@ export function Settings() {
           <button
             type="button"
             className="button"
-            onClick={() =>
+            onClick={() => {
+              if (settings.notificationSoundEnabled) {
+                playAlertTone();
+              }
               void api.sendTestNotification(
                 t("app.name"),
                 t("settings.testNotificationBody"),
-              )
-            }
+              );
+            }}
           >
             <Bell size={14} aria-hidden="true" />
             {t("settings.testNotification")}
           </button>
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title={t("settings.dashboardWidgetsSection")}
+        description={t("settings.dashboardWidgetsDescription")}
+      >
+        <div className="subtask-list">
+          {(["dailyHub", "focusTimer", "taskSummary", "systemStatus", "modules"] as const).map(
+            (widgetKey) => {
+              const visible = !settings.hiddenDashboardWidgets.includes(widgetKey);
+              return (
+                <label key={widgetKey} className="checkbox-inline">
+                  <input
+                    type="checkbox"
+                    checked={visible}
+                    onChange={(e) => {
+                      const next = e.target.checked
+                        ? settings.hiddenDashboardWidgets.filter((k) => k !== widgetKey)
+                        : [...settings.hiddenDashboardWidgets, widgetKey];
+                      void update({ hiddenDashboardWidgets: next });
+                    }}
+                  />
+                  <span>{t(`settings.widgets.${widgetKey}`)}</span>
+                </label>
+              );
+            },
+          )}
         </div>
       </SectionCard>
 
@@ -291,6 +347,98 @@ export function Settings() {
             </div>
           </dl>
         )}
+
+        <div className="subtasks-panel" style={{ marginTop: "16px" }}>
+          <h3>{t("settings.backupExportTitle")}</h3>
+          {dataError ? (
+            <div className="alert" role="alert" style={{ marginBottom: "10px" }}>
+              <p className="alert__detail">{dataError}</p>
+            </div>
+          ) : null}
+          {dataMessage ? (
+            <p className="muted-text" style={{ marginBottom: "10px" }}>
+              {dataMessage}
+            </p>
+          ) : null}
+
+          <div className="inline-form" style={{ marginBottom: "10px" }}>
+            <input
+              type="password"
+              className="input"
+              value={backupPassword}
+              onChange={(e) => setBackupPassword(e.target.value)}
+              placeholder={t("settings.backupPasswordPlaceholder")}
+            />
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={!backupPassword}
+              onClick={async () => {
+                setDataError(null);
+                setDataMessage(null);
+                try {
+                  const dest = await api.createEncryptedBackup(backupPassword);
+                  setDataMessage(`${t("settings.backupCreated")}: ${dest}`);
+                } catch (err) {
+                  setDataError(errorMessage(err));
+                }
+              }}
+            >
+              <Lock size={14} aria-hidden="true" />
+              {t("settings.createBackup")}
+            </button>
+          </div>
+
+          <div className="inline-form" style={{ marginBottom: "12px" }}>
+            <input
+              type="text"
+              className="input"
+              value={restorePath}
+              onChange={(e) => setRestorePath(e.target.value)}
+              placeholder={t("settings.restorePathPlaceholder")}
+            />
+            <button
+              type="button"
+              className="button"
+              disabled={!restorePath.trim() || !backupPassword}
+              onClick={async () => {
+                setDataError(null);
+                setDataMessage(null);
+                try {
+                  await api.restoreEncryptedBackup(restorePath.trim(), backupPassword);
+                  setDataMessage(t("settings.restoreDone"));
+                } catch (err) {
+                  setDataError(errorMessage(err));
+                }
+              }}
+            >
+              {t("settings.restoreBackup")}
+            </button>
+          </div>
+
+          <div className="snooze-row">
+            {(["json", "csv", "markdown"] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                className="button"
+                onClick={async () => {
+                  setDataError(null);
+                  setDataMessage(null);
+                  try {
+                    const dest = await api.exportData(fmt);
+                    setDataMessage(`${t("settings.exportDone")}: ${dest}`);
+                  } catch (err) {
+                    setDataError(errorMessage(err));
+                  }
+                }}
+              >
+                <Download size={14} aria-hidden="true" />
+                {t(`settings.export_${fmt}`)}
+              </button>
+            ))}
+          </div>
+        </div>
       </SectionCard>
 
       <SectionCard title={t("settings.about")} description={t("settings.aboutDescription")}>

@@ -5,8 +5,10 @@
 //! the React frontend.
 
 mod automation;
+mod backup;
 mod commands;
 mod db;
+mod export;
 mod fsrs;
 mod habits;
 mod learn;
@@ -46,6 +48,7 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
 
             let db_path = data_dir.join("opentasque.db");
+            let _ = backup::auto_backup_on_startup(&data_dir, &db_path);
             let conn = db::open(&db_path)
                 .map_err(|message| -> Box<dyn std::error::Error> { message.into() })?;
 
@@ -183,6 +186,9 @@ pub fn run() {
             commands::automation::delete_automation_rule_command,
             commands::automation::list_automation_logs_command,
             commands::automation::run_automation_rule_now_command,
+            commands::data::create_encrypted_backup_command,
+            commands::data::restore_encrypted_backup_command,
+            commands::data::export_data_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

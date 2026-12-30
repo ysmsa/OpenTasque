@@ -1,109 +1,49 @@
 # OpenTasque
 
-**Local-first, offline-first, open-source personal management and productivity center.**
+Local-first, offline-first personal productivity desktop application built with **Tauri 2 (Rust)**, **React 19**, **TypeScript**, and **SQLite**.
 
-Built with **Tauri 2 (Rust)**, **React 19**, **TypeScript**, **Vite 8**, and **SQLite** (`rusqlite`).
-All data is stored exclusively in a local SQLite database on your device.
+All user data stays on your machine in a single SQLite database (`opentasque.db`) with optional AES-256-GCM encrypted backups.
 
-> **Status:** All roadmap phases (Phases 1–8) are implemented in **OpenTasque v0.2.0**!
+## Features
 
----
+- **Tasks & Calendar:** List, drag-and-drop Kanban, Eisenhower Priority Matrix, Timeline, Monthly/Weekly/Daily Calendar, subtasks, categories, tags, and recurrence rules.
+- **Working Schedule:** Weekly timetable (`Mon–Sun`) with subject/topic blocks, categories, and direct task/note creation.
+- **Knowledge Base (Notes):** Markdown editor with live preview, nested folders, daily notes, templates, `[[wiki-links]]` backlinks, bidirectional task links, and SQLite FTS5 full-text search.
+- **Habits:** Daily/weekly habit tracking, current & best streak calculation, and 28-day activity grid.
+- **Learn (FSRS):** Spaced repetition flashcards using FSRS-4.5 with configurable retention targets (`80%–95%`) and Markdown note-to-card import.
+- **Automation & Notifications:** Local `Trigger -> Condition -> Action` rules (time-of-day, Windows idle detection, app start) and background desktop/sound/modal notifications with System Tray support.
+- **Data Portability & Security:** Automatic startup backups, password-protected AES-256-GCM `.otbak` backup/restore, and JSON / CSV / Markdown export.
+- **Customization & i18n:** Light / Dark / System theme, custom accent color, Dashboard widget toggles, sidebar module toggles, Turkish and English translations.
 
-<img width="1282" height="852" alt="image" src="https://github.com/user-attachments/assets/d9934446-3c44-4b51-8742-e437680e3d63" />
+## Installation (Windows)
 
-<img width="1282" height="852" alt="image" src="https://github.com/user-attachments/assets/a245943c-1964-4233-ad4d-690a2432c1d5" />
+Download `OpenTasque_0.3.0_x64-setup.exe` or portable `opentasque.exe` from [Releases](https://github.com/ysmsa/OpenTasque/releases).
 
-<img width="1282" height="852" alt="image" src="https://github.com/user-attachments/assets/c808f063-1b7c-4d2d-8057-8fd732487061" />
+> **Windows SmartScreen Note:** Releases are currently unsigned. If Windows SmartScreen displays *"Windows protected your PC"*, click **More info** -> **Run anyway**.
 
-<img width="1282" height="852" alt="image" src="https://github.com/user-attachments/assets/9379bab3-36d8-44bc-bf36-f160392c1e74" />
-
-<img width="1282" height="852" alt="image" src="https://github.com/user-attachments/assets/d6fe072e-de4e-4c8e-be8d-4aa6e9ac8d12" />
-
-<img width="1282" height="852" alt="image" src="https://github.com/user-attachments/assets/99a41164-f098-4769-b271-45ff54f89c31" />
-
-
-## What Works Today
-
-| Module | Status |
-| --- | --- |
-| Tauri 2 + React + TypeScript + Vite shell | ✅ |
-| SQLite database with versioned migrations (`PRAGMA user_version` v4) | ✅ |
-| Theme system (Light / Dark / System) with persistence | ✅ |
-| i18n (Türkçe / English) | ✅ |
-| Dashboard with live system, task & reminder metrics | ✅ |
-| Settings page (theme, language, sidebar state, minimize-to-tray) | ✅ |
-| **Tasks** (List, Kanban drag-drop, Eisenhower Matrix, Timeline, Subtasks, Tags, Recurrence) | ✅ |
-| **Reminders & System Tray** (Background scheduler, Windows Toast, Modal/Sound/Fullscreen, Snooze, Log) | ✅ |
-| **Calendar** (Month / Week / Day views, drag-drop rescheduling, filters) | ✅ |
-| **Notes** (Markdown editor + live preview, folders, daily notes, templates, FTS5 search, `[[wiki-links]]` backlinks, task links) | ✅ |
-| **Habits** (Daily/weekly habits, streak tracking, 28-day activity grid) | ✅ |
-| **Working Schedule** (Weekly timetable with topics, time blocks & Task/Note links) | ✅ |
-| **Learn (FSRS)** (Spaced repetition flashcards, retention targets, Note-to-Card import) | ✅ |
-| **Visual Automation Engine** (Local Trigger → Condition → Action rules, idle & time triggers) | ✅ |
-| **Daily Info Center & Theme Editor** (Live clock, Word of the Day, Today in History, Quick Note, Accent Color) | ✅ |
-| **Packaging & Windows NSIS Installer** (`OpenTasque_0.2.0_x64-setup.exe`) | ✅ |
-
----
-
-## Getting Started
+## Development
 
 ### Prerequisites
 
-- Node.js 20+
-- `pnpm`
+- Node.js 22+ and `pnpm` 10+
 - Rust (stable, edition 2024)
-- Visual Studio C++ Build Tools (on Windows)
-- WebView2 Runtime (pre-installed on Windows 11)
-
-### Run Locally
+- **Windows:** Visual Studio C++ Build Tools + WebView2 Runtime
+- **Linux (Fedora):** `webkit2gtk4.1-devel`, `gtk3-devel`, `libayatana-appindicator-gtk3-devel`, `librsvg2-devel`, `openssl-devel`
 
 ```bash
 pnpm install
-pnpm tauri dev      # Launch desktop app in dev mode
-pnpm tauri build    # Build production binary & installer
+pnpm tauri dev      # Launch in development mode
+pnpm tauri build    # Build production binary and installer
 ```
 
-### Useful Scripts
+### Verification
 
-| Command | Description |
-| --- | --- |
-| `pnpm dev` | Run Vite frontend dev server only |
-| `pnpm typecheck` | TypeScript type checking |
-| `pnpm test` | Run Vitest unit tests |
-| `pnpm build` | Build production frontend into `dist/` |
-| `cargo test` (in `src-tauri/`) | Run Rust unit tests |
-
----
-
-## Architecture
-
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+cd src-tauri && cargo test
 ```
-src/                        React + TypeScript frontend
-├─ components/layout/       AppShell, Sidebar, Topbar, ThemeToggle, LanguageSwitch
-├─ components/ui/           PageHeader, SectionCard, StatCard, Badge
-├─ pages/                   Dashboard, Tasks, Calendar, Settings, NotFound
-├─ stores/                  Zustand stores (settingsStore, taskStore)
-├─ i18n/                    i18next setup + tr / en locales
-├─ theme/                   Theme resolution & CSS variable switching
-├─ lib/                     api.ts (typed Tauri invoke wrappers), types.ts, format.ts
-└─ styles/                  theme.css, base.css, layout.css, pages.css, tasks.css
-
-src-tauri/                  Rust / Tauri 2 backend
-├─ src/lib.rs               App setup, SQLite init, command registration
-├─ src/state.rs             AppState (Mutex<Connection>, db_path)
-├─ src/settings.rs          Validated AppSettings persistence
-├─ src/task.rs              Tasks, subtasks, categories, tags, reminders, recurrence
-├─ src/db/                  SQLite connection & versioned migrations
-└─ src/commands/            Tauri IPC handlers (app, settings, tasks)
-```
-
-Database file location on Windows:
-
-```text
-%APPDATA%\com.opentasque.app\opentasque.db
-```
-
----
 
 ## License
 

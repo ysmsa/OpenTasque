@@ -19,9 +19,12 @@ const persisted: AppSettings = {
   minimizeToTray: false,
   hiddenModules: ["learn"],
   notificationsEnabled: false,
+  notificationSoundEnabled: false,
+  notificationPopupEnabled: true,
   scheduleNotificationsEnabled: true,
   habitNotificationsEnabled: false,
   customAccentColor: "#0ea5e9",
+  hiddenDashboardWidgets: ["dailyHub"],
 };
 
 describe("settingsStore", () => {

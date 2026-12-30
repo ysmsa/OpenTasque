@@ -228,4 +228,12 @@ export const api = {
     call<AutomationLog[]>("list_automation_logs_command", { limit }),
   runAutomationRuleNow: (id: string) =>
     call<void>("run_automation_rule_now_command", { id }),
+
+  /*──────────────────────────── Backup & Export ────────────────────────────*/
+  createEncryptedBackup: (password: string) =>
+    call<string>("create_encrypted_backup_command", { password }),
+  restoreEncryptedBackup: (backupPath: string, password: string) =>
+    call<void>("restore_encrypted_backup_command", { backupPath, password }),
+  exportData: (format: "json" | "csv" | "markdown") =>
+    call<string>("export_data_command", { format }),
 };

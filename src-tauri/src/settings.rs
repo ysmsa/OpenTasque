@@ -33,9 +33,12 @@ pub struct AppSettings {
     pub minimize_to_tray: bool,
     pub hidden_modules: Vec<String>,
     pub notifications_enabled: bool,
+    pub notification_sound_enabled: bool,
+    pub notification_popup_enabled: bool,
     pub schedule_notifications_enabled: bool,
     pub habit_notifications_enabled: bool,
     pub custom_accent_color: Option<String>,
+    pub hidden_dashboard_widgets: Vec<String>,
 }
 
 impl Default for AppSettings {
@@ -47,9 +50,12 @@ impl Default for AppSettings {
             minimize_to_tray: true,
             hidden_modules: Vec::new(),
             notifications_enabled: true,
+            notification_sound_enabled: true,
+            notification_popup_enabled: true,
             schedule_notifications_enabled: true,
             habit_notifications_enabled: true,
             custom_accent_color: None,
+            hidden_dashboard_widgets: Vec::new(),
         }
     }
 }
@@ -115,6 +121,14 @@ pub fn load(conn: &Connection) -> AppSettings {
         settings.notifications_enabled = matches!(raw.as_str(), "true" | "1");
     }
 
+    if let Some(raw) = get_raw(conn, "notification_sound_enabled") {
+        settings.notification_sound_enabled = matches!(raw.as_str(), "true" | "1");
+    }
+
+    if let Some(raw) = get_raw(conn, "notification_popup_enabled") {
+        settings.notification_popup_enabled = matches!(raw.as_str(), "true" | "1");
+    }
+
     if let Some(raw) = get_raw(conn, "schedule_notifications_enabled") {
         settings.schedule_notifications_enabled = matches!(raw.as_str(), "true" | "1");
     }
@@ -130,6 +144,12 @@ pub fn load(conn: &Connection) -> AppSettings {
         }
     }
 
+    if let Some(raw) = get_raw(conn, "hidden_dashboard_widgets") {
+        if let Ok(list) = serde_json::from_str::<Vec<String>>(&raw) {
+            settings.hidden_dashboard_widgets = list;
+        }
+    }
+
     settings
 }
 
@@ -138,13 +158,23 @@ pub fn save(conn: &mut Connection, settings: &AppSettings) -> rusqlite::Result<(
     let tx = conn.transaction()?;
 
     let hidden_json = serde_json::to_string(&settings.hidden_modules).unwrap_or_else(|_| "[]".to_string());
-    let entries: [(&str, String); 9] = [
+    let hidden_widgets_json =
+        serde_json::to_string(&settings.hidden_dashboard_widgets).unwrap_or_else(|_| "[]".to_string());
+    let entries: [(&str, String); 12] = [
         ("theme", theme_key(settings.theme).to_string()),
         ("language", language_key(settings.language).to_string()),
         ("sidebar_collapsed", settings.sidebar_collapsed.to_string()),
         ("minimize_to_tray", settings.minimize_to_tray.to_string()),
         ("hidden_modules", hidden_json),
         ("notifications_enabled", settings.notifications_enabled.to_string()),
+        (
+            "notification_sound_enabled",
+            settings.notification_sound_enabled.to_string(),
+        ),
+        (
+            "notification_popup_enabled",
+            settings.notification_popup_enabled.to_string(),
+        ),
         (
             "schedule_notifications_enabled",
             settings.schedule_notifications_enabled.to_string(),
@@ -157,6 +187,7 @@ pub fn save(conn: &mut Connection, settings: &AppSettings) -> rusqlite::Result<(
             "custom_accent_color",
             settings.custom_accent_color.clone().unwrap_or_default(),
         ),
+        ("hidden_dashboard_widgets", hidden_widgets_json),
     ];
 
     for (key, value) in entries {
@@ -198,9 +229,12 @@ mod tests {
             minimize_to_tray: false,
             hidden_modules: vec!["automation".to_string(), "learn".to_string()],
             notifications_enabled: false,
+            notification_sound_enabled: false,
+            notification_popup_enabled: true,
             schedule_notifications_enabled: true,
             habit_notifications_enabled: false,
             custom_accent_color: Some("#0ea5e9".to_string()),
+            hidden_dashboard_widgets: vec!["dailyHub".to_string()],
         };
         save(&mut conn, &wanted).unwrap();
         assert_eq!(load(&conn), wanted);
@@ -217,9 +251,12 @@ mod tests {
             minimize_to_tray: false,
             hidden_modules: vec!["habits".to_string()],
             notifications_enabled: true,
+            notification_sound_enabled: true,
+            notification_popup_enabled: false,
             schedule_notifications_enabled: false,
             habit_notifications_enabled: true,
             custom_accent_color: None,
+            hidden_dashboard_widgets: vec![],
         };
         save(&mut conn, &wanted).unwrap();
 
@@ -227,7 +264,7 @@ mod tests {
         let row_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM settings", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(row_count, 9);
+        assert_eq!(row_count, 12);
     }
 
     #[test]
