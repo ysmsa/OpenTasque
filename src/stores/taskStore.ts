@@ -47,8 +47,13 @@ interface TaskState {
 
   loadTaskDetails: (taskId: string) => Promise<void>;
   loadSubtasks: (taskId: string) => Promise<Subtask[]>;
-  addSubtask: (taskId: string, title: string) => Promise<Subtask>;
+  addSubtask: (
+    taskId: string,
+    title: string,
+    opts?: { dueDate?: string | null; dueTime?: string | null; priority?: TaskStatus | string },
+  ) => Promise<Subtask>;
   toggleSubtask: (taskId: string, subtaskId: string, completed: boolean) => Promise<void>;
+  updateSubtask: (taskId: string, subtask: Subtask) => Promise<void>;
   deleteSubtask: (taskId: string, subtaskId: string) => Promise<void>;
 
   addReminder: (input: CreateReminderInput) => Promise<Reminder>;
@@ -101,7 +106,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
     set({ loading: true, error: null, runtimeAvailable: true });
     try {
-      const [taskRes, categories, tags, taskTagIdsByTask, allReminders, notificationLog] =
+      const [taskRes, categories, tags, taskTagIdsByTask, allReminders, notificationLog, allSubtasks] =
         await Promise.all([
           api.listTasks(get().includeArchived),
           api.listCategories(),
@@ -109,12 +114,18 @@ export const useTaskStore = create<TaskState>((set, get) => ({
           api.listAllTaskTags(),
           api.listAllReminders(),
           api.listNotificationLog(50),
+          api.listAllSubtasks(),
         ]);
+      const subtasksByTask: Record<string, Subtask[]> = {};
+      for (const s of allSubtasks) {
+        (subtasksByTask[s.taskId] ??= []).push(s);
+      }
       set({
         tasks: taskRes.tasks,
         categories,
         tags,
         taskTagIdsByTask,
+        subtasksByTask,
         allReminders,
         notificationLog,
         loading: false,
@@ -251,12 +262,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     return subtasks;
   },
 
-  addSubtask: async (taskId, title) => {
+  addSubtask: async (taskId, title, opts) => {
     const existing = get().subtasksByTask[taskId] ?? [];
     const subtask = await api.createSubtask({
       taskId,
       title,
       orderIndex: existing.length,
+      dueDate: opts?.dueDate ?? null,
+      dueTime: opts?.dueTime ?? null,
+      priority: (opts?.priority as "low" | "medium" | "high" | "critical") ?? "medium",
     });
     set((state) => ({
       subtasksByTask: {
@@ -265,6 +279,26 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       },
     }));
     return subtask;
+  },
+
+  updateSubtask: async (taskId, subtask) => {
+    await api.updateSubtask({
+      id: subtask.id,
+      title: subtask.title,
+      completed: subtask.completed,
+      orderIndex: subtask.orderIndex,
+      dueDate: subtask.dueDate,
+      dueTime: subtask.dueTime,
+      priority: subtask.priority,
+    });
+    set((state) => ({
+      subtasksByTask: {
+        ...state.subtasksByTask,
+        [taskId]: (state.subtasksByTask[taskId] ?? []).map((s) =>
+          s.id === subtask.id ? subtask : s,
+        ),
+      },
+    }));
   },
 
   toggleSubtask: async (taskId, subtaskId, completed) => {

@@ -88,6 +88,9 @@ export interface Subtask {
   title: string;
   completed: boolean;
   orderIndex: number;
+  dueDate: string | null;
+  dueTime: string | null;
+  priority: TaskPriority;
   createdAt: string;
 }
 
@@ -108,6 +111,7 @@ export interface Tag {
 export interface Reminder {
   id: string;
   taskId: string;
+  subtaskId: string | null;
   triggerType: ReminderTriggerType;
   triggerTime: string;
   snoozeUntil: string | null;
@@ -188,6 +192,9 @@ export interface CreateSubtaskInput {
   title: string;
   completed?: boolean;
   orderIndex?: number;
+  dueDate?: string | null;
+  dueTime?: string | null;
+  priority?: TaskPriority;
 }
 
 export interface CreateCategoryInput {
@@ -205,6 +212,7 @@ export interface CreateTagInput {
 export interface CreateReminderInput {
   id?: string;
   taskId: string;
+  subtaskId?: string | null;
   triggerType?: ReminderTriggerType;
   triggerTime: string;
   snoozeUntil?: string | null;
@@ -372,4 +380,46 @@ export interface AutomationLog {
   ruleName: string;
   summary: string;
   executedAt: string;
+}
+
+/*──────────────────────────── v0.4.0: Focus & Import ────────────────────────*/
+
+export interface FocusSession {
+  id: string;
+  taskId: string | null;
+  mode: string;
+  plannedMinutes: number;
+  elapsedSeconds: number;
+  status: string;
+  startedAt: string;
+  endedAt: string | null;
+}
+
+export interface FocusTimerState {
+  taskId: string | null;
+  mode: string;
+  workMinutes: number;
+  breakMinutes: number;
+  remainingSeconds: number;
+  running: boolean;
+  autoCycle: boolean;
+  completedCycles: number;
+  updatedAt: string;
+}
+
+export interface FocusStats {
+  todayMinutes: number;
+  weekMinutes: number;
+  completedSessions: number;
+  recentSessions: FocusSession[];
+}
+
+export interface ImportReport {
+  tasks: number;
+  subtasks: number;
+  notes: number;
+  habits: number;
+  flashcards: number;
+  scheduleBlocks: number;
+  focusSessions: number;
 }

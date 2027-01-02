@@ -182,6 +182,28 @@ pub fn upsert_habit_log(
     })
 }
 
+pub fn list_all_habit_logs(conn: &Connection) -> rusqlite::Result<Vec<HabitLog>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, habit_id, log_date, count, note, created_at
+         FROM habit_logs ORDER BY log_date ASC",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(HabitLog {
+            id: row.get(0)?,
+            habit_id: row.get(1)?,
+            log_date: row.get(2)?,
+            count: row.get(3)?,
+            note: row.get(4)?,
+            created_at: row.get(5)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
 pub fn list_habit_logs(conn: &Connection, habit_id: &str) -> rusqlite::Result<Vec<HabitLog>> {
     let mut stmt = conn.prepare(
         "SELECT id, habit_id, log_date, count, note, created_at

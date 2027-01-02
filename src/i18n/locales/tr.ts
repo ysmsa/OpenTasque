@@ -79,6 +79,14 @@ const tr: typeof en = {
     focusTimer: "Odak Zamanlayıcısı",
     focusStart: "Başlat",
     focusPause: "Duraklat",
+    focusWork: "Odak",
+    focusBreak: "Mola",
+    focusToday: "Bugün",
+    focusWeek: "Hafta",
+    focusComplete: "Tamamla",
+    focusLinkTask: "Görev",
+    focusNoTask: "Bağlı görev yok",
+    focusAutoCycle: "Çalışma ve mola döngüsü",
   },
   modules: {
     tasks: {
@@ -134,6 +142,8 @@ const tr: typeof en = {
     modulesDescription: "Kenar çubuğunu sade tutmak için kullanmadığın modülleri gizle.",
     minimizeToTray: "Pencere kapatıldığında sistem tepsisinde çalışmaya devam et",
     minimizeToTrayHint: "Pencere kapalıyken arka plan hatırlatıcılarının çalışmasını sağlar.",
+    autostart: "Sistem açılışında OpenTasque'ı otomatik başlat",
+    autostartHint: "Hatırlatıcıların aktif kalması için sistem tepsisinde küçültülmüş başlar.",
     notificationsSection: "Masaüstü bildirimleri",
     notificationsDescription: "Görevler, çalışma programı blokları ve alışkanlıklar için arka plan bildirimlerini yönet.",
     notificationsEnabled: "Masaüstü bildirimlerini etkinleştir",
@@ -163,6 +173,9 @@ const tr: typeof en = {
     export_json: "JSON Dışa Aktar",
     export_csv: "Görevler CSV",
     export_markdown: "Notlar Markdown",
+    importJsonPlaceholder: "Dışa aktarılan JSON içeriğini yapıştır…",
+    importJson: "JSON İçe Aktar",
+    importDone: "{{count}} yeni kayıt içe aktarıldı (mevcut kayıtlar korundu).",
   },
   tasks: {
     title: "Görevler",

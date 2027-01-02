@@ -18,7 +18,6 @@ import {
   RotateCcw,
   TriangleAlert,
 } from "lucide-react";
-import { playAlertTone } from "../components/tasks/ReminderAlertModal";
 import { Badge, PageHeader, SectionCard, StatCard } from "../components/ui/primitives";
 import { api } from "../lib/api";
 import { errorMessage } from "../lib/errors";
@@ -27,6 +26,7 @@ import { getDailyHistory, getDailyWord } from "../lib/dailyInfo";
 import { toIsoDate } from "../lib/taskViews";
 import type { AppInfo } from "../lib/types";
 import { primaryNav } from "../navigation/navigation";
+import { useFocusStore } from "../stores/focusStore";
 import { useNoteStore } from "../stores/noteStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useTaskStore } from "../stores/taskStore";
@@ -45,28 +45,19 @@ export function Dashboard() {
   const [quickNote, setQuickNote] = useState("");
   const [quickNoteSaved, setQuickNoteSaved] = useState(false);
   const [nowClock, setNowClock] = useState(() => new Date());
-  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
-  const [focusRunning, setFocusRunning] = useState(false);
+  const focusTimer = useFocusStore((s) => s.timer);
+  const focusStats = useFocusStore((s) => s.stats);
+  const toggleFocus = useFocusStore((s) => s.toggleRunning);
+  const setFocusTaskId = useFocusStore((s) => s.setTaskId);
+  const setFocusPreset = useFocusStore((s) => s.setPreset);
+  const setFocusAutoCycle = useFocusStore((s) => s.setAutoCycle);
+  const resetFocus = useFocusStore((s) => s.resetTimer);
+  const completeFocusEarly = useFocusStore((s) => s.completeEarly);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowClock(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    if (!focusRunning) return;
-    const id = window.setInterval(() => {
-      setFocusSeconds((prev) => {
-        if (prev <= 1) {
-          setFocusRunning(false);
-          playAlertTone();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [focusRunning]);
 
   const loadInfo = useCallback(async () => {
     setLoading(true);
@@ -145,8 +136,12 @@ export function Dashboard() {
   );
 
   const showWidget = (key: string) => !hiddenWidgets.includes(key);
-  const focusMins = String(Math.floor(focusSeconds / 60)).padStart(2, "0");
-  const focusSecs = String(focusSeconds % 60).padStart(2, "0");
+  const focusMins = String(Math.floor(focusTimer.remainingSeconds / 60)).padStart(2, "0");
+  const focusSecs = String(focusTimer.remainingSeconds % 60).padStart(2, "0");
+  const activeTasks = useMemo(
+    () => tasks.filter((task) => task.status !== "completed" && task.status !== "archived"),
+    [tasks],
+  );
 
   return (
     <div className="page">
@@ -207,41 +202,98 @@ export function Dashboard() {
 
       {showWidget("focusTimer") ? (
         <section className="section">
-          <SectionCard title={t("dashboard.focusTimer")}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-              <span style={{ fontSize: "1.8rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
-                {focusMins}:{focusSecs}
-              </span>
-              <div className="snooze-row">
-                <button
-                  type="button"
-                  className="button button--primary"
-                  onClick={() => setFocusRunning((r) => !r)}
-                >
-                  {focusRunning ? <Pause size={14} /> : <Play size={14} />}
-                  {focusRunning ? t("dashboard.focusPause") : t("dashboard.focusStart")}
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => {
-                    setFocusRunning(false);
-                    setFocusSeconds(25 * 60);
-                  }}
-                >
-                  <RotateCcw size={14} />
-                  25m
-                </button>
-                <button
-                  type="button"
-                  className="button"
-                  onClick={() => {
-                    setFocusRunning(false);
-                    setFocusSeconds(50 * 60);
-                  }}
-                >
-                  50m
-                </button>
+          <SectionCard
+            title={t("dashboard.focusTimer")}
+            actions={
+              <Badge tone={focusTimer.mode === "focus" ? "accent" : "success"}>
+                {focusTimer.mode === "focus" ? t("dashboard.focusWork") : t("dashboard.focusBreak")}
+              </Badge>
+            }
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+                <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
+                  <span style={{ fontSize: "1.9rem", fontWeight: 700, fontFamily: "var(--font-mono)" }}>
+                    {focusMins}:{focusSecs}
+                  </span>
+                  {focusStats ? (
+                    <span className="muted-text" style={{ fontSize: "0.82rem" }}>
+                      {t("dashboard.focusToday")}: {focusStats.todayMinutes}m · {t("dashboard.focusWeek")}: {focusStats.weekMinutes}m
+                    </span>
+                  ) : null}
+                </div>
+                <div className="snooze-row">
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    onClick={toggleFocus}
+                  >
+                    {focusTimer.running ? <Pause size={14} /> : <Play size={14} />}
+                    {focusTimer.running ? t("dashboard.focusPause") : t("dashboard.focusStart")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setFocusPreset(25, 5)}
+                  >
+                    25/5m
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => setFocusPreset(50, 10)}
+                  >
+                    50/10m
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={async () => {
+                      await completeFocusEarly();
+                      await loadAll();
+                    }}
+                  >
+                    <CheckCircle2 size={14} />
+                    {t("dashboard.focusComplete")}
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={resetFocus}
+                    aria-label="Reset"
+                  >
+                    <RotateCcw size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "8px", flex: "1 1 220px" }}>
+                  <span className="muted-text" style={{ fontSize: "0.82rem", whiteSpace: "nowrap" }}>
+                    {t("dashboard.focusLinkTask")}
+                  </span>
+                  <select
+                    className="select"
+                    value={focusTimer.taskId ?? ""}
+                    onChange={(e) => setFocusTaskId(e.target.value || null)}
+                  >
+                    <option value="">{t("dashboard.focusNoTask")}</option>
+                    {activeTasks.map((task) => (
+                      <option key={task.id} value={task.id}>
+                        {task.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="checkbox-inline">
+                  <input
+                    type="checkbox"
+                    checked={focusTimer.autoCycle}
+                    onChange={(e) => setFocusAutoCycle(e.target.checked)}
+                  />
+                  <span>{t("dashboard.focusAutoCycle")}</span>
+                </label>
               </div>
             </div>
           </SectionCard>

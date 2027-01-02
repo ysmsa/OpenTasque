@@ -96,6 +96,9 @@ pub struct Subtask {
     pub title: String,
     pub completed: bool,
     pub order_index: i32,
+    pub due_date: Option<String>,
+    pub due_time: Option<String>,
+    pub priority: Priority,
     pub created_at: String,
 }
 
@@ -136,6 +139,7 @@ pub enum ReminderChannel {
 pub struct Reminder {
     pub id: String,
     pub task_id: String,
+    pub subtask_id: Option<String>,
     pub trigger_type: ReminderTriggerType,
     pub trigger_time: String,
     pub snooze_until: Option<String>,
@@ -442,36 +446,57 @@ pub fn delete_task(conn: &Connection, id: &str) -> rusqlite::Result<usize> {
 /// Insert a subtask.
 pub fn insert_subtask(conn: &Connection, subtask: &Subtask) -> rusqlite::Result<Subtask> {
     conn.execute(
-        "INSERT INTO subtasks (id, task_id, title, completed, order_index, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-        (
+        "INSERT INTO subtasks (id, task_id, title, completed, order_index, due_date, due_time, priority, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        rusqlite::params![
             &subtask.id,
             &subtask.task_id,
             &subtask.title,
             subtask.completed as i32,
             subtask.order_index,
+            &subtask.due_date,
+            &subtask.due_time,
+            priority_key(subtask.priority),
             &subtask.created_at,
-        ),
+        ],
     )?;
     Ok(subtask.clone())
+}
+
+fn map_subtask_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Subtask> {
+    Ok(Subtask {
+        id: row.get(0)?,
+        task_id: row.get(1)?,
+        title: row.get(2)?,
+        completed: row.get::<_, i32>(3)? != 0,
+        order_index: row.get(4)?,
+        due_date: row.get(5)?,
+        due_time: row.get(6)?,
+        priority: priority_from_key(&row.get::<_, String>(7)?),
+        created_at: row.get(8)?,
+    })
 }
 
 /// List subtasks for a task, ordered by order_index.
 pub fn list_subtasks(conn: &Connection, task_id: &str) -> rusqlite::Result<Vec<Subtask>> {
     let mut stmt = conn.prepare(
-        "SELECT id, task_id, title, completed, order_index, created_at
+        "SELECT id, task_id, title, completed, order_index, due_date, due_time, priority, created_at
          FROM subtasks WHERE task_id = ?1 ORDER BY order_index ASC",
     )?;
-    let rows = stmt.query_map([task_id], |row| {
-        Ok(Subtask {
-            id: row.get(0)?,
-            task_id: row.get(1)?,
-            title: row.get(2)?,
-            completed: row.get::<_, i32>(3)? != 0,
-            order_index: row.get(4)?,
-            created_at: row.get(5)?,
-        })
-    })?;
+    let rows = stmt.query_map([task_id], map_subtask_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
+pub fn list_all_subtasks(conn: &Connection) -> rusqlite::Result<Vec<Subtask>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, task_id, title, completed, order_index, due_date, due_time, priority, created_at
+         FROM subtasks ORDER BY task_id, order_index ASC",
+    )?;
+    let rows = stmt.query_map([], map_subtask_row)?;
     let mut out = Vec::new();
     for r in rows {
         out.push(r?);
@@ -488,17 +513,20 @@ pub fn toggle_subtask(conn: &Connection, id: &str, completed: bool) -> rusqlite:
     Ok(())
 }
 
-/// Update a subtask's title or order_index.
+/// Update a subtask's fields.
 pub fn update_subtask(
     conn: &Connection,
     id: &str,
     title: &str,
     completed: bool,
     order_index: i32,
+    due_date: Option<&str>,
+    due_time: Option<&str>,
+    priority: Priority,
 ) -> rusqlite::Result<usize> {
     conn.execute(
-        "UPDATE subtasks SET title = ?2, completed = ?3, order_index = ?4 WHERE id = ?1",
-        (id, title, completed as i32, order_index),
+        "UPDATE subtasks SET title = ?2, completed = ?3, order_index = ?4, due_date = ?5, due_time = ?6, priority = ?7 WHERE id = ?1",
+        rusqlite::params![id, title, completed as i32, order_index, due_date, due_time, priority_key(priority)],
     )
 }
 
@@ -631,12 +659,13 @@ pub fn list_all_task_tag_links(conn: &Connection) -> rusqlite::Result<Vec<(Strin
 /// Insert a reminder.
 pub fn insert_reminder(conn: &Connection, reminder: &Reminder) -> rusqlite::Result<Reminder> {
     conn.execute(
-        "INSERT INTO reminders (id, task_id, trigger_type, trigger_time, snooze_until, status,
+        "INSERT INTO reminders (id, task_id, subtask_id, trigger_type, trigger_time, snooze_until, status,
              channel, repeat_interval_minutes, last_fired_at, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-        (
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        rusqlite::params![
             &reminder.id,
             &reminder.task_id,
+            &reminder.subtask_id,
             trigger_type_key(reminder.trigger_type),
             &reminder.trigger_time,
             &reminder.snooze_until,
@@ -645,7 +674,7 @@ pub fn insert_reminder(conn: &Connection, reminder: &Reminder) -> rusqlite::Resu
             reminder.repeat_interval_minutes,
             &reminder.last_fired_at,
             &reminder.created_at,
-        ),
+        ],
     )?;
     Ok(reminder.clone())
 }
@@ -654,21 +683,22 @@ fn map_reminder_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Reminder> {
     Ok(Reminder {
         id: row.get(0)?,
         task_id: row.get(1)?,
-        trigger_type: trigger_type_from_key(&row.get::<_, String>(2)?),
-        trigger_time: row.get(3)?,
-        snooze_until: row.get(4)?,
-        status: reminder_status_from_key(&row.get::<_, String>(5)?),
-        channel: reminder_channel_from_key(&row.get::<_, String>(6)?),
-        repeat_interval_minutes: row.get(7)?,
-        last_fired_at: row.get(8)?,
-        created_at: row.get(9)?,
+        subtask_id: row.get(2)?,
+        trigger_type: trigger_type_from_key(&row.get::<_, String>(3)?),
+        trigger_time: row.get(4)?,
+        snooze_until: row.get(5)?,
+        status: reminder_status_from_key(&row.get::<_, String>(6)?),
+        channel: reminder_channel_from_key(&row.get::<_, String>(7)?),
+        repeat_interval_minutes: row.get(8)?,
+        last_fired_at: row.get(9)?,
+        created_at: row.get(10)?,
     })
 }
 
 /// List reminders for a task.
 pub fn list_reminders(conn: &Connection, task_id: &str) -> rusqlite::Result<Vec<Reminder>> {
     let mut stmt = conn.prepare(
-        "SELECT id, task_id, trigger_type, trigger_time, snooze_until, status,
+        "SELECT id, task_id, subtask_id, trigger_type, trigger_time, snooze_until, status,
                 channel, repeat_interval_minutes, last_fired_at, created_at
          FROM reminders WHERE task_id = ?1 ORDER BY trigger_time ASC",
     )?;
@@ -683,7 +713,7 @@ pub fn list_reminders(conn: &Connection, task_id: &str) -> rusqlite::Result<Vec<
 /// List all reminders across tasks.
 pub fn list_all_reminders(conn: &Connection) -> rusqlite::Result<Vec<Reminder>> {
     let mut stmt = conn.prepare(
-        "SELECT id, task_id, trigger_type, trigger_time, snooze_until, status,
+        "SELECT id, task_id, subtask_id, trigger_type, trigger_time, snooze_until, status,
                 channel, repeat_interval_minutes, last_fired_at, created_at
          FROM reminders ORDER BY trigger_time ASC",
     )?;
@@ -698,7 +728,7 @@ pub fn list_all_reminders(conn: &Connection) -> rusqlite::Result<Vec<Reminder>> 
 /// List pending/snoozed reminders whose effective trigger time is `<= now_iso`.
 pub fn list_due_reminders(conn: &Connection, now_iso: &str) -> rusqlite::Result<Vec<Reminder>> {
     let mut stmt = conn.prepare(
-        "SELECT r.id, r.task_id, r.trigger_type, r.trigger_time, r.snooze_until, r.status,
+        "SELECT r.id, r.task_id, r.subtask_id, r.trigger_type, r.trigger_time, r.snooze_until, r.status,
                 r.channel, r.repeat_interval_minutes, r.last_fired_at, r.created_at
          FROM reminders r
          INNER JOIN tasks t ON t.id = r.task_id
@@ -863,6 +893,30 @@ pub fn list_recurrence_rules(conn: &Connection, task_id: &str) -> rusqlite::Resu
     Ok(out)
 }
 
+pub fn list_all_recurrence_rules(conn: &Connection) -> rusqlite::Result<Vec<RecurrenceRule>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, task_id, frequency, interval, days_of_week, end_date, repeat_until_done, created_at
+         FROM recurrence_rules",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(RecurrenceRule {
+            id: row.get(0)?,
+            task_id: row.get(1)?,
+            frequency: frequency_from_key(&row.get::<_, String>(2)?),
+            interval: row.get(3)?,
+            days_of_week: serde_json::from_str(&row.get::<_, String>(4)?).unwrap_or_default(),
+            end_date: row.get(5)?,
+            repeat_until_done: row.get::<_, i32>(6)? != 0,
+            created_at: row.get(7)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
 /// Delete a recurrence rule.
 pub fn delete_recurrence_rule(conn: &Connection, id: &str) -> rusqlite::Result<usize> {
     conn.execute("DELETE FROM recurrence_rules WHERE id = ?1", [id])
@@ -939,6 +993,9 @@ pub fn spawn_next_recurrence_if_needed(
             title: sub.title,
             completed: false,
             order_index: sub.order_index,
+            due_date: sub.due_date,
+            due_time: sub.due_time,
+            priority: sub.priority,
             created_at: now.clone(),
         };
         insert_subtask(conn, &new_sub)?;

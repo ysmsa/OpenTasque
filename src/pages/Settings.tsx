@@ -11,10 +11,11 @@ import {
   Palette,
   Sun,
   TriangleAlert,
+  Upload,
 } from "lucide-react";
 import { playAlertTone } from "../components/tasks/ReminderAlertModal";
 import { PageHeader, SectionCard } from "../components/ui/primitives";
-import { api } from "../lib/api";
+import { api, isTauriRuntime } from "../lib/api";
 import { errorMessage } from "../lib/errors";
 import { formatBytes, localeTag } from "../lib/format";
 import type { AppInfo, Language, ThemeMode } from "../lib/types";
@@ -42,6 +43,8 @@ export function Settings() {
   const [infoError, setInfoError] = useState<string | null>(null);
   const [backupPassword, setBackupPassword] = useState("");
   const [restorePath, setRestorePath] = useState("");
+  const [importJsonText, setImportJsonText] = useState("");
+  const [autostartEnabled, setAutostartEnabled] = useState(false);
   const [dataMessage, setDataMessage] = useState<string | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -49,6 +52,9 @@ export function Settings() {
     try {
       setInfoError(null);
       setInfo(await api.getAppInfo());
+      if (isTauriRuntime()) {
+        setAutostartEnabled(await api.getAutostartEnabled());
+      }
     } catch (err) {
       setInfoError(errorMessage(err));
     }
@@ -301,17 +307,39 @@ export function Settings() {
       </SectionCard>
 
       <SectionCard title={t("settings.traySection")}>
-        <label className="checkbox-inline">
-          <input
-            type="checkbox"
-            checked={settings.minimizeToTray}
-            onChange={(e) => void update({ minimizeToTray: e.target.checked })}
-          />
-          <span>{t("settings.minimizeToTray")}</span>
-        </label>
-        <p className="muted-text" style={{ marginTop: "6px" }}>
-          {t("settings.minimizeToTrayHint")}
-        </p>
+        <div className="subtask-list">
+          <label className="checkbox-inline">
+            <input
+              type="checkbox"
+              checked={settings.minimizeToTray}
+              onChange={(e) => void update({ minimizeToTray: e.target.checked })}
+            />
+            <span>{t("settings.minimizeToTray")}</span>
+          </label>
+          <p className="muted-text" style={{ marginTop: "2px" }}>
+            {t("settings.minimizeToTrayHint")}
+          </p>
+          <label className="checkbox-inline" style={{ marginTop: "6px" }}>
+            <input
+              type="checkbox"
+              checked={autostartEnabled}
+              onChange={async (e) => {
+                const next = e.target.checked;
+                setAutostartEnabled(next);
+                try {
+                  await api.setAutostartEnabled(next);
+                } catch (err) {
+                  setAutostartEnabled(!next);
+                  setDataError(errorMessage(err));
+                }
+              }}
+            />
+            <span>{t("settings.autostart")}</span>
+          </label>
+          <p className="muted-text" style={{ marginTop: "2px" }}>
+            {t("settings.autostartHint")}
+          </p>
+        </div>
       </SectionCard>
 
       <SectionCard title={t("settings.data")} description={t("settings.dataDescription")}>
@@ -416,7 +444,7 @@ export function Settings() {
             </button>
           </div>
 
-          <div className="snooze-row">
+          <div className="snooze-row" style={{ marginBottom: "12px" }}>
             {(["json", "csv", "markdown"] as const).map((fmt) => (
               <button
                 key={fmt}
@@ -437,6 +465,43 @@ export function Settings() {
                 {t(`settings.export_${fmt}`)}
               </button>
             ))}
+          </div>
+
+          <div className="inline-form">
+            <input
+              type="text"
+              className="input"
+              value={importJsonText}
+              onChange={(e) => setImportJsonText(e.target.value)}
+              placeholder={t("settings.importJsonPlaceholder")}
+            />
+            <button
+              type="button"
+              className="button"
+              disabled={!importJsonText.trim()}
+              onClick={async () => {
+                setDataError(null);
+                setDataMessage(null);
+                try {
+                  const report = await api.importJson(importJsonText);
+                  const total =
+                    report.tasks +
+                    report.subtasks +
+                    report.notes +
+                    report.habits +
+                    report.flashcards +
+                    report.scheduleBlocks +
+                    report.focusSessions;
+                  setDataMessage(t("settings.importDone", { count: total }));
+                  setImportJsonText("");
+                } catch (err) {
+                  setDataError(errorMessage(err));
+                }
+              }}
+            >
+              <Upload size={14} aria-hidden="true" />
+              {t("settings.importJson")}
+            </button>
           </div>
         </div>
       </SectionCard>

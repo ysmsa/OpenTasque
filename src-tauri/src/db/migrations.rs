@@ -8,7 +8,7 @@
 use rusqlite::Connection;
 
 /// Highest schema version understood by this build of OpenTasque.
-pub const SCHEMA_VERSION: u32 = 7;
+pub const SCHEMA_VERSION: u32 = 8;
 
 /// Migration 1 — the Phase 1 foundation.
 ///
@@ -298,6 +298,43 @@ CREATE TABLE IF NOT EXISTS automation_logs (
 CREATE INDEX IF NOT EXISTS idx_automation_logs_executed ON automation_logs(executed_at DESC);
 "#;
 
+/// Migration 8 — Focus sessions + persistent timer state, and advanced subtasks
+/// (due_date, due_time, priority, subtask reminders).
+const MIGRATION_8: &str = r#"
+CREATE TABLE IF NOT EXISTS focus_sessions (
+    id              TEXT PRIMARY KEY NOT NULL,
+    task_id         TEXT REFERENCES tasks(id) ON DELETE SET NULL,
+    mode            TEXT NOT NULL DEFAULT 'focus',
+    planned_minutes INTEGER NOT NULL DEFAULT 25,
+    elapsed_seconds INTEGER NOT NULL DEFAULT 0,
+    status          TEXT NOT NULL DEFAULT 'completed',
+    started_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    ended_at        TEXT
+);
+
+CREATE TABLE IF NOT EXISTS focus_timer_state (
+    id                INTEGER PRIMARY KEY CHECK (id = 1),
+    task_id           TEXT,
+    mode              TEXT NOT NULL DEFAULT 'focus',
+    work_minutes      INTEGER NOT NULL DEFAULT 25,
+    break_minutes     INTEGER NOT NULL DEFAULT 5,
+    remaining_seconds INTEGER NOT NULL DEFAULT 1500,
+    running           INTEGER NOT NULL DEFAULT 0,
+    auto_cycle        INTEGER NOT NULL DEFAULT 1,
+    completed_cycles  INTEGER NOT NULL DEFAULT 0,
+    updated_at        TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+ALTER TABLE subtasks ADD COLUMN due_date TEXT;
+ALTER TABLE subtasks ADD COLUMN due_time TEXT;
+ALTER TABLE subtasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium';
+
+ALTER TABLE reminders ADD COLUMN subtask_id TEXT REFERENCES subtasks(id) ON DELETE CASCADE;
+
+CREATE INDEX IF NOT EXISTS idx_focus_sessions_started ON focus_sessions(started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reminders_subtask ON reminders(subtask_id);
+"#;
+
 /// Ordered `(target_version, sql)` pairs. Append entries for new phases and
 /// never edit a migration that has already shipped.
 fn migrations() -> &'static [(u32, &'static str)] {
@@ -309,6 +346,7 @@ fn migrations() -> &'static [(u32, &'static str)] {
         (5, MIGRATION_5),
         (6, MIGRATION_6),
         (7, MIGRATION_7),
+        (8, MIGRATION_8),
     ]
 }
 

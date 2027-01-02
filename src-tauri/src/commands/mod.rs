@@ -1,6 +1,7 @@
 pub mod app;
 pub mod automation;
 pub mod data;
+pub mod focus;
 pub mod habits;
 pub mod learn;
 pub mod notes;

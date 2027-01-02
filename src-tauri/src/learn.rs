@@ -215,6 +215,54 @@ pub fn insert_flashcard(conn: &Connection, card: &Flashcard) -> rusqlite::Result
     Ok(card.clone())
 }
 
+pub fn list_all_flashcards(conn: &Connection) -> rusqlite::Result<Vec<Flashcard>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, deck_id, card_type, front, back, image_path, source_note_id,
+                stability, difficulty, elapsed_days, scheduled_days, reps, lapses, state,
+                due_at, last_review_at, created_at
+         FROM flashcards ORDER BY created_at ASC",
+    )?;
+    let rows = stmt.query_map([], map_card_row)?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ReviewLogEntry {
+    pub id: String,
+    pub card_id: String,
+    pub rating: i32,
+    pub reviewed_at: String,
+    pub elapsed_days: i32,
+    pub scheduled_days: i32,
+}
+
+pub fn list_all_review_logs(conn: &Connection) -> rusqlite::Result<Vec<ReviewLogEntry>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, card_id, rating, reviewed_at, elapsed_days, scheduled_days
+         FROM review_logs ORDER BY reviewed_at ASC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(ReviewLogEntry {
+            id: r.get(0)?,
+            card_id: r.get(1)?,
+            rating: r.get(2)?,
+            reviewed_at: r.get(3)?,
+            elapsed_days: r.get(4)?,
+            scheduled_days: r.get(5)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r?);
+    }
+    Ok(out)
+}
+
 pub fn list_flashcards(conn: &Connection, deck_id: &str) -> rusqlite::Result<Vec<Flashcard>> {
     let mut stmt = conn.prepare(
         "SELECT id, deck_id, card_type, front, back, image_path, source_note_id,

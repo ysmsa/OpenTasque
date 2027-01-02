@@ -13,9 +13,13 @@ import type {
   CreateTaskInput,
   Deck,
   Flashcard,
+  FocusSession,
+  FocusStats,
+  FocusTimerState,
   Habit,
   HabitLog,
   HabitWithStats,
+  ImportReport,
   IntervalPreview,
   LearnStats,
   Note,
@@ -48,6 +52,8 @@ export const api = {
   getAppInfo: () => call<AppInfo>("get_app_info"),
   sendTestNotification: (title: string, body: string) =>
     call<void>("send_test_notification", { title, body }),
+  getAutostartEnabled: () => call<boolean>("get_autostart_enabled"),
+  setAutostartEnabled: (enabled: boolean) => call<boolean>("set_autostart_enabled", { enabled }),
   getSettings: () => call<AppSettings>("get_settings"),
   updateSettings: (settings: AppSettings) =>
     call<AppSettings>("update_settings", { settings }),
@@ -65,8 +71,16 @@ export const api = {
   listSubtasks: (taskId: string) => call<Subtask[]>("list_subtasks_command", { taskId }),
   toggleSubtask: (id: string, completed: boolean) =>
     call<void>("toggle_subtask_command", { id, completed }),
-  updateSubtask: (id: string, title: string, completed: boolean, orderIndex: number) =>
-    call<void>("update_subtask_command", { id, title, completed, orderIndex }),
+  updateSubtask: (input: {
+    id: string;
+    title: string;
+    completed: boolean;
+    orderIndex: number;
+    dueDate?: string | null;
+    dueTime?: string | null;
+    priority?: string;
+  }) => call<void>("update_subtask_command", input),
+  listAllSubtasks: () => call<Subtask[]>("list_all_subtasks_command", {}),
   deleteSubtask: (id: string) => call<void>("delete_subtask_command", { id }),
 
   /*──────────────────────────── Categories ────────────────────────────*/
@@ -236,4 +250,17 @@ export const api = {
     call<void>("restore_encrypted_backup_command", { backupPath, password }),
   exportData: (format: "json" | "csv" | "markdown") =>
     call<string>("export_data_command", { format }),
+  importJson: (jsonPath: string) => call<ImportReport>("import_json_command", { jsonPath }),
+
+  /*──────────────────────────── Focus System ────────────────────────────*/
+  getFocusState: () => call<FocusTimerState>("get_focus_state_command", {}),
+  saveFocusState: (timerState: FocusTimerState) =>
+    call<void>("save_focus_state_command", { timerState }),
+  completeFocusSession: (input: {
+    taskId: string | null;
+    mode: string;
+    plannedMinutes: number;
+    elapsedSeconds: number;
+  }) => call<FocusSession>("complete_focus_session_command", input),
+  getFocusStats: () => call<FocusStats>("get_focus_stats_command", {}),
 };

@@ -8,6 +8,7 @@ const mockApi = vi.hoisted(() => ({
   listTags: vi.fn(),
   listAllTaskTags: vi.fn(),
   listAllReminders: vi.fn(),
+  listAllSubtasks: vi.fn(),
   listNotificationLog: vi.fn(),
   createTask: vi.fn(),
   updateTask: vi.fn(),
@@ -73,6 +74,7 @@ describe("taskStore", () => {
     mockApi.listTags.mockResolvedValue([tag]);
     mockApi.listAllTaskTags.mockResolvedValue({ t1: ["g1"] });
     mockApi.listAllReminders.mockResolvedValue([]);
+    mockApi.listAllSubtasks.mockResolvedValue([]);
     mockApi.listNotificationLog.mockResolvedValue([]);
 
     await useTaskStore.getState().loadAll();

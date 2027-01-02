@@ -3,7 +3,9 @@ use std::path::PathBuf;
 use tauri::{Manager, State};
 
 use crate::backup::{create_encrypted_backup, restore_encrypted_backup};
-use crate::export::{export_all_json, export_notes_markdown, export_tasks_csv};
+use crate::export::{
+    export_all_json, export_notes_markdown, export_tasks_csv, import_all_json, ImportReport,
+};
 use crate::state::AppState;
 
 fn exports_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
@@ -68,4 +70,13 @@ pub fn export_data_command(
             Ok(dest.to_string_lossy().into_owned())
         }
     }
+}
+
+#[tauri::command]
+pub fn import_json_command(
+    state: State<'_, AppState>,
+    json_path: String,
+) -> Result<ImportReport, String> {
+    let mut conn = state.db.lock().map_err(|_| "database lock is poisoned".to_string())?;
+    import_all_json(&mut conn, PathBuf::from(json_path).as_path())
 }

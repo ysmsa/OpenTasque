@@ -43,6 +43,7 @@ export function Tasks() {
     categories,
     tags,
     taskTagIdsByTask,
+    subtasksByTask,
     notificationLog,
     loading,
     error,
@@ -160,6 +161,8 @@ export function Tasks() {
     const taskTags = (taskTagIdsByTask[task.id] ?? [])
       .map((id) => tagMap.get(id))
       .filter((tg): tg is NonNullable<typeof tg> => Boolean(tg));
+    const taskSubtasks = subtasksByTask[task.id] ?? [];
+    const doneSubtasks = taskSubtasks.filter((s) => s.completed).length;
     const isCompleted = task.status === "completed";
 
     return (
@@ -202,6 +205,12 @@ export function Tasks() {
               </span>
             ) : null}
             {task.estimatedDuration > 0 ? <span>{task.estimatedDuration} min</span> : null}
+            {task.actualDuration > 0 ? <span>⏱ {task.actualDuration} min</span> : null}
+            {taskSubtasks.length > 0 ? (
+              <span>
+                ☑ {doneSubtasks}/{taskSubtasks.length}
+              </span>
+            ) : null}
           </div>
         </div>
 

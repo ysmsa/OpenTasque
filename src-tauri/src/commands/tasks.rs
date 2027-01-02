@@ -14,12 +14,12 @@ use crate::task::{
     clear_notification_log, delete_category, delete_recurrence_rule, delete_reminder,
     delete_subtask, delete_tag, insert_category, insert_notification_log, insert_recurrence_rule,
     insert_reminder, insert_subtask, insert_tag, insert_task, list_all_reminders,
-    list_all_task_tag_links, list_categories, list_notification_log, list_recurrence_rules,
-    list_reminders, list_subtasks, list_tags, list_task_tag_ids, list_tasks,
-    spawn_next_recurrence_if_needed, snooze_reminder, dismiss_reminder, toggle_subtask,
-    update_category, update_recurrence_rule, update_subtask, update_tag, update_task,
-    Category, NotificationLogEntry, Priority, RecurrenceFrequency, RecurrenceRule, Reminder,
-    ReminderChannel, ReminderStatus, ReminderTriggerType, Subtask, Tag, Task, TaskStatus,
+    list_all_subtasks, list_all_task_tag_links, list_categories, list_notification_log,
+    list_recurrence_rules, list_reminders, list_subtasks, list_tags, list_task_tag_ids,
+    list_tasks, snooze_reminder, spawn_next_recurrence_if_needed, dismiss_reminder, toggle_subtask,
+    update_category, update_recurrence_rule, update_subtask, update_tag, update_task, Category,
+    NotificationLogEntry, Priority, RecurrenceFrequency, RecurrenceRule, Reminder, ReminderChannel,
+    ReminderStatus, ReminderTriggerType, Subtask, Tag, Task, TaskStatus,
 };
 
 /// Wrapper so a command can return either a single item or a list.
@@ -241,6 +241,18 @@ pub fn create_subtask(
         title: input.title,
         completed: input.completed.unwrap_or(false),
         order_index: input.order_index.unwrap_or(0),
+        due_date: input.due_date,
+        due_time: input.due_time,
+        priority: input
+            .priority
+            .as_deref()
+            .map(|p| match p {
+                "low" => Priority::Low,
+                "high" => Priority::High,
+                "critical" => Priority::Critical,
+                _ => Priority::Medium,
+            })
+            .unwrap_or_default(),
         created_at: chrono::Utc::now().to_rfc3339(),
     };
 
@@ -256,6 +268,9 @@ pub struct CreateSubtaskInput {
     pub title: String,
     pub completed: Option<bool>,
     pub order_index: Option<i32>,
+    pub due_date: Option<String>,
+    pub due_time: Option<String>,
+    pub priority: Option<String>,
 }
 
 #[tauri::command]
@@ -408,6 +423,7 @@ pub fn create_reminder(
     let reminder = Reminder {
         id: input.id.unwrap_or_else(new_id),
         task_id: input.task_id,
+        subtask_id: input.subtask_id,
         trigger_type: match input.trigger_type.as_deref().unwrap_or("datetime") {
             "interval" => ReminderTriggerType::Interval,
             "app_start" => ReminderTriggerType::AppStart,
@@ -439,6 +455,7 @@ pub fn create_reminder(
 pub struct CreateReminderInput {
     pub id: Option<String>,
     pub task_id: String,
+    pub subtask_id: Option<String>,
     pub trigger_type: Option<String>,
     pub trigger_time: String,
     pub snooze_until: Option<String>,
@@ -521,13 +538,41 @@ pub fn update_subtask_command(
     title: String,
     completed: bool,
     order_index: i32,
+    due_date: Option<String>,
+    due_time: Option<String>,
+    priority: Option<String>,
 ) -> Result<(), String> {
     let conn = state
         .db
         .lock()
         .map_err(|_| "database lock is poisoned".to_string())?;
-    update_subtask(&conn, &id, &title, completed, order_index).map_err(|e| e.to_string())?;
+    let prio = match priority.as_deref() {
+        Some("low") => Priority::Low,
+        Some("high") => Priority::High,
+        Some("critical") => Priority::Critical,
+        _ => Priority::Medium,
+    };
+    update_subtask(
+        &conn,
+        &id,
+        &title,
+        completed,
+        order_index,
+        due_date.as_deref(),
+        due_time.as_deref(),
+        prio,
+    )
+    .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+pub fn list_all_subtasks_command(state: State<'_, AppState>) -> Result<Vec<Subtask>, String> {
+    let conn = state
+        .db
+        .lock()
+        .map_err(|_| "database lock is poisoned".to_string())?;
+    list_all_subtasks(&conn).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

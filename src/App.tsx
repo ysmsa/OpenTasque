@@ -5,16 +5,29 @@ import i18n from "./i18n";
 import { isTauriRuntime } from "./lib/api";
 import { router } from "./router";
 import { useSettingsStore } from "./stores/settingsStore";
+import { useFocusStore } from "./stores/focusStore";
 import { useThemeEffect } from "./theme/useTheme";
 
 export function App() {
   const load = useSettingsStore((s) => s.load);
   const language = useSettingsStore((s) => s.settings.language);
+  const hydrateFocus = useFocusStore((s) => s.hydrate);
+  const tickFocus = useFocusStore((s) => s.tick);
+  const focusRunning = useFocusStore((s) => s.timer.running);
   const [focusBanner, setFocusBanner] = useState<string | null>(null);
 
   useEffect(() => {
     void load();
-  }, [load]);
+    void hydrateFocus();
+  }, [load, hydrateFocus]);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const id = window.setInterval(() => {
+      void tickFocus();
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [focusRunning, tickFocus]);
 
   useThemeEffect();
 

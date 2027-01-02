@@ -9,6 +9,7 @@ mod backup;
 mod commands;
 mod db;
 mod export;
+mod focus;
 mod fsrs;
 mod habits;
 mod learn;
@@ -42,6 +43,10 @@ fn show_main_window(app: &tauri::AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec!["--minimized"]),
+        ))
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
@@ -92,6 +97,11 @@ pub fn run() {
             tray_builder.build(app)?;
 
             reminders::start_scheduler(app.handle().clone());
+            if std::env::args().any(|a| a == "--minimized") {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -113,6 +123,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app::get_app_info,
             commands::app::send_test_notification,
+            commands::app::get_autostart_enabled,
+            commands::app::set_autostart_enabled,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::tasks::create_task,
@@ -125,6 +137,7 @@ pub fn run() {
             commands::tasks::toggle_subtask_command,
             commands::tasks::update_subtask_command,
             commands::tasks::delete_subtask_command,
+            commands::tasks::list_all_subtasks_command,
             commands::tasks::create_category,
             commands::tasks::list_categories_command,
             commands::tasks::update_category_command,
@@ -189,6 +202,11 @@ pub fn run() {
             commands::data::create_encrypted_backup_command,
             commands::data::restore_encrypted_backup_command,
             commands::data::export_data_command,
+            commands::data::import_json_command,
+            commands::focus::get_focus_state_command,
+            commands::focus::save_focus_state_command,
+            commands::focus::complete_focus_session_command,
+            commands::focus::get_focus_stats_command,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

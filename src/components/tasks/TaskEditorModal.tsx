@@ -107,6 +107,7 @@ export function TaskEditorModal({
     loadTaskDetails,
     addSubtask,
     toggleSubtask,
+    updateSubtask,
     deleteSubtask,
     addReminder,
     deleteReminder,
@@ -120,6 +121,9 @@ export function TaskEditorModal({
   const [formError, setFormError] = useState<string | null>(null);
 
   const [subtaskTitle, setSubtaskTitle] = useState("");
+  const [subtaskDueDate, setSubtaskDueDate] = useState("");
+  const [subtaskDueTime, setSubtaskDueTime] = useState("");
+  const [subtaskPriority, setSubtaskPriority] = useState<TaskPriority>("medium");
 
   // Recurrence form state
   const existingRule = task ? (recurrenceByTask[task.id] ?? [])[0] : undefined;
@@ -229,8 +233,15 @@ export function TaskEditorModal({
 
   const handleAddSubtask = async () => {
     if (!task || !subtaskTitle.trim()) return;
-    await addSubtask(task.id, subtaskTitle.trim());
+    await addSubtask(task.id, subtaskTitle.trim(), {
+      dueDate: subtaskDueDate || null,
+      dueTime: subtaskDueTime || null,
+      priority: subtaskPriority,
+    });
     setSubtaskTitle("");
+    setSubtaskDueDate("");
+    setSubtaskDueTime("");
+    setSubtaskPriority("medium");
   };
 
   const handleSaveRecurrence = async () => {
@@ -507,6 +518,28 @@ export function TaskEditorModal({
 
           {tab === "subtasks" && task ? (
             <div className="subtasks-panel">
+              {subtasks.length > 0 ? (
+                <div className="habit-progress" style={{ marginBottom: "10px" }}>
+                  <div className="habit-progress__meta">
+                    <span>{t("tasks.tabSubtasks")}</span>
+                    <span>
+                      {subtasks.filter((s) => s.completed).length} / {subtasks.length}
+                    </span>
+                  </div>
+                  <div className="habit-progress__bar">
+                    <div
+                      className="habit-progress__fill"
+                      style={{
+                        width: `${Math.round(
+                          (subtasks.filter((s) => s.completed).length / subtasks.length) * 100,
+                        )}%`,
+                        background: "var(--color-primary)",
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : null}
+
               <div className="inline-form">
                 <input
                   type="text"
@@ -519,10 +552,38 @@ export function TaskEditorModal({
                   {t("tasks.addSubtask")}
                 </button>
               </div>
+              <div className="form-grid" style={{ marginTop: "8px" }}>
+                <input
+                  type="date"
+                  className="input"
+                  value={subtaskDueDate}
+                  onChange={(e) => setSubtaskDueDate(e.target.value)}
+                  aria-label={t("tasks.dueDateLabel")}
+                />
+                <input
+                  type="time"
+                  className="input"
+                  value={subtaskDueTime}
+                  onChange={(e) => setSubtaskDueTime(e.target.value)}
+                  aria-label={t("tasks.startTimeLabel")}
+                />
+                <select
+                  className="select"
+                  value={subtaskPriority}
+                  onChange={(e) => setSubtaskPriority(e.target.value as TaskPriority)}
+                  aria-label={t("tasks.priorityLabel")}
+                >
+                  {PRIORITY_ORDER.map((p) => (
+                    <option key={p} value={p}>
+                      {t(`tasks.priority.${p}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="subtask-list">
                 {subtasks.map((sub) => (
                   <div key={sub.id} className="subtask-row">
-                    <label className="checkbox-inline">
+                    <label className="checkbox-inline" style={{ flex: 1 }}>
                       <input
                         type="checkbox"
                         checked={sub.completed}
@@ -530,14 +591,59 @@ export function TaskEditorModal({
                       />
                       <span className={sub.completed ? "text-strike" : ""}>{sub.title}</span>
                     </label>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      onClick={() => void deleteSubtask(task.id, sub.id)}
-                      aria-label={t("tasks.deleteTask")}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="task-item__actions" style={{ alignItems: "center" }}>
+                      <select
+                        className="select"
+                        style={{ padding: "2px 6px", fontSize: "0.75rem" }}
+                        value={sub.priority}
+                        onChange={(e) =>
+                          void updateSubtask(task.id, {
+                            ...sub,
+                            priority: e.target.value as TaskPriority,
+                          })
+                        }
+                      >
+                        {PRIORITY_ORDER.map((p) => (
+                          <option key={p} value={p}>
+                            {t(`tasks.priority.${p}`)}
+                          </option>
+                        ))}
+                      </select>
+                      {sub.dueDate ? (
+                        <span className="muted-text" style={{ fontSize: "0.75rem" }}>
+                          {sub.dueDate}
+                          {sub.dueTime ? ` ${sub.dueTime}` : ""}
+                        </span>
+                      ) : null}
+                      {sub.dueDate ? (
+                        <button
+                          type="button"
+                          className="icon-button"
+                          title={t("tasks.addReminder")}
+                          onClick={() =>
+                            void addReminder({
+                              taskId: task.id,
+                              subtaskId: sub.id,
+                              triggerType: "datetime",
+                              triggerTime: new Date(
+                                `${sub.dueDate}T${sub.dueTime || "09:00"}:00`,
+                              ).toISOString(),
+                              channel: "modal",
+                            })
+                          }
+                        >
+                          <Bell size={13} />
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="icon-button"
+                        onClick={() => void deleteSubtask(task.id, sub.id)}
+                        aria-label={t("tasks.deleteTask")}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
